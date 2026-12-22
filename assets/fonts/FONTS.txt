@@ -1,0 +1,4 @@
+Syne (syne-latin.woff2, syne-latin-ext.woff2)
+Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The license is available with a FAQ at: https://openfontlicense.org
