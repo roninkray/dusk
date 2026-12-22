@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dusk: Clipboard &amp; Shortcuts for Windows 11</title>
+<meta name="description" content="Shake your mouse and everything you copied appears under your pointer. Hold right-click for a ring of shortcuts. Share text and files with your phone.">
+<meta property="og:title" content="Dusk: your clipboard, one shake away">
+<meta property="og:description" content="Clipboard history, apps, emoji, translate, your phone and a radial shortcut menu, right under your pointer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://roninkray.github.io/dusk/">
+<meta property="og:image" content="https://roninkray.github.io/dusk/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/logo.png">
+<style>
+  :root { --accent:#5B7BFF; --cyan:#46D6FF; --ink:#F4F6FF; --muted:rgba(214,222,255,.72); --bg:#070918; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--ink); font-family:"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; line-height:1.5; overflow-x:hidden; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; background:
+      radial-gradient(900px 700px at 78% 8%, rgba(91,123,255,.30), transparent 60%),
+      radial-gradient(700px 600px at 8% 40%, rgba(155,107,255,.18), transparent 62%),
+      radial-gradient(1500px 380px at 50% 104%, rgba(255,138,122,.20), transparent 70%),
+      radial-gradient(1200px 900px at 40% 30%, #0B1030 0%, #070918 72%); }
+  a { color:inherit; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 28px; }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:22px 0; }
+  .brand { display:flex; align-items:center; gap:12px; font-weight:700; font-size:20px; letter-spacing:-.01em; text-decoration:none; }
+  .brand img { width:38px; height:38px; border-radius:10px; box-shadow:0 0 26px rgba(91,123,255,.5); }
+  .btn { display:inline-block; padding:14px 26px; border-radius:999px; font-weight:600; font-size:17px; text-decoration:none; color:#fff;
+    background:linear-gradient(180deg,#6E8BFF,#4A62E8); box-shadow:0 0 30px rgba(91,123,255,.55); transition:transform .15s, box-shadow .15s; }
+  .btn:hover { transform:translateY(-2px); box-shadow:0 0 44px rgba(91,123,255,.8); }
+  .btn.ghost { background:rgba(255,255,255,.07); box-shadow:none; border:1px solid rgba(255,255,255,.16); }
+  .eyebrow { font-size:14px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; color:#9DB0FF; }
+  h1, h2 { font-weight:700; letter-spacing:-.035em; line-height:1.04; }
+  .grad { background:linear-gradient(92deg,#FFFFFF 0%,#B7C4FF 45%,#6FE3FF 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero { text-align:center; padding:36px 0 40px; }
+  .hero h1 { font-size:clamp(44px,8vw,104px); margin:20px 0; }
+  .hero p { font-size:clamp(18px,2.2vw,25px); color:var(--muted); max-width:760px; margin:0 auto 32px; }
+  .cta { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .small { margin-top:18px; font-size:15px; color:var(--muted); }
+  .ver { margin-top:6px; font-size:13px; color:var(--muted); opacity:.75; letter-spacing:.02em; }
+  .quote span { font-style:italic; } .quote b { margin:14px 0 0; font-size:15px; order:2; }
+  .frame { margin:56px auto 0; border-radius:22px; overflow:hidden; border:1px solid rgba(255,255,255,.12); box-shadow:0 0 90px rgba(91,123,255,.3), 0 40px 90px rgba(0,0,0,.5); background:#000; }
+  .frame video, .frame img { display:block; width:100%; height:auto; }
+  .demo { position:relative; max-width:820px; margin:40px auto 0; padding:10px; border-radius:28px;
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.14);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    box-shadow:0 0 110px rgba(91,123,255,.32), 0 0 160px rgba(255,138,122,.10), 0 40px 90px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
+  .demo img { display:block; width:100%; height:auto; aspect-ratio:16/9; border-radius:19px; background:#0B1030; }
+  .demo figcaption { padding:12px 6px 4px; font-size:15px; color:var(--muted); }
+  .trailer { padding:96px 0 0; text-align:center; }
+  .trailer h2 { font-size:clamp(34px,4.6vw,56px); margin:14px 0 0; }
+  .trailer .frame { margin-top:40px; }
+  section.f { padding:96px 0 0; display:grid; grid-template-columns:1fr 1.5fr; gap:56px; align-items:center; }
+  section.f.flip { grid-template-columns:1.5fr 1fr; } section.f.flip .txt { order:2; }
+  .txt h2 { font-size:clamp(34px,4.6vw,56px); margin:14px 0 18px; }
+  .txt p { font-size:19px; color:var(--muted); }
+  .txt ul { list-style:none; margin-top:18px; display:grid; gap:10px; font-size:18px; }
+  .txt li::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--cyan); box-shadow:0 0 10px var(--cyan); margin-right:12px; vertical-align:2px; }
+  section.f .frame { margin:0; }
+  .more { padding:110px 0 0; }
+  .more h2 { font-size:clamp(34px,4.6vw,56px); text-align:center; margin-bottom:40px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+  .tile { padding:24px; border-radius:20px; background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.11); }
+  .tile b { display:block; font-size:19px; margin-bottom:6px; } .tile span { color:var(--muted); font-size:16px; }
+  .end { text-align:center; padding:120px 0 70px; }
+  .end h2 { font-size:clamp(38px,6vw,76px); margin-bottom:26px; }
+  footer { text-align:center; color:var(--muted); font-size:14px; padding:0 0 50px; }
+  footer a.tip-link { color:#B7C4FF; text-decoration:none; border-bottom:1px solid rgba(183,196,255,.35); }
+  footer a.tip-link:hover { color:#fff; border-color:#fff; }
+  /* Tip popup */
+  .tip-back { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px;
+    background:rgba(4,6,18,.62); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); opacity:0; transition:opacity .28s ease; }
+  .tip-back[hidden] { display:none; }
+  .tip-back.on { opacity:1; }
+  .tip { position:relative; width:100%; max-width:440px; padding:38px 32px 26px; border-radius:28px; text-align:center;
+    background:linear-gradient(180deg,rgba(32,38,84,.92),rgba(14,17,44,.94)); border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 0 80px rgba(91,123,255,.35), 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+    transform:translateY(14px) scale(.94); opacity:0; transition:transform .38s cubic-bezier(.2,.9,.25,1.15), opacity .28s ease; }
+  .tip::after { content:""; position:absolute; left:10%; right:10%; bottom:-1px; height:1px; background:linear-gradient(90deg,transparent,rgba(255,138,122,.7),transparent); }
+  .tip-back.on .tip { transform:none; opacity:1; }
+  .tip img { width:76px; height:76px; border-radius:20px; box-shadow:0 0 40px rgba(91,123,255,.6), 0 0 90px rgba(255,138,122,.18); }
+  .tip h2 { font-size:28px; letter-spacing:-.025em; line-height:1.15; margin:20px 0 10px; }
+  .tip p { color:var(--muted); font-size:16.5px; margin:0 auto 22px; max-width:370px; text-wrap:pretty; }
+  .tip .x { position:absolute; top:14px; right:14px; width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06); color:var(--ink); font-size:20px; line-height:1; cursor:pointer; transition:background .15s; }
+  .tip .x:hover { background:rgba(255,255,255,.14); }
+  .chips { display:flex; gap:10px; justify-content:center; margin-bottom:16px; }
+  .chip { min-width:72px; padding:9px 16px; border-radius:999px; font-weight:600; font-size:16px; text-decoration:none; color:var(--ink);
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); transition:background .15s, border-color .15s, transform .15s; }
+  .chip:hover { background:rgba(255,138,122,.16); border-color:rgba(255,160,140,.55); transform:translateY(-1px); }
+  .tip .btn { display:block; width:100%; background:linear-gradient(180deg,#FF9A86,#E9668A 55%,#8C5BFF); box-shadow:0 0 34px rgba(255,120,130,.45); }
+  .tip .btn:hover { box-shadow:0 0 48px rgba(255,120,130,.7); }
+  .tip .no { margin-top:10px; padding:10px 14px; background:none; border:0; color:var(--muted); font:inherit; font-size:15.5px; cursor:pointer; border-radius:10px; }
+  .tip .no:hover { color:var(--ink); }
+  .tip .again { display:block; margin-top:14px; font-size:13.5px; color:rgba(214,222,255,.55); }
+  .tip .again a { color:#B7C4FF; }
+  .tip a:focus-visible, .tip button:focus-visible, .btn:focus-visible, footer a:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+  @media (max-width:480px) { .tip { padding:34px 22px 22px; border-radius:24px; } .tip h2 { font-size:24px; } .chip { min-width:0; flex:1; } }
+  @media (prefers-reduced-motion:reduce) { .tip-back, .tip { transition:none; } .tip { transform:none; } .btn, .chip { transition:none; } }
+  @media (max-width:600px) { .demo { padding:6px; border-radius:20px; margin-top:40px; } .demo img { border-radius:15px; } .trailer { padding-top:70px; } }
+  @media (max-width:860px) { section.f, section.f.flip { grid-template-columns:1fr; gap:28px; padding-top:70px; } section.f.flip .txt { order:0; } }
+</style></head>
+<body>
+<div class="wrap">
+  <nav><a class="brand" href="#"><img src="assets/logo.png" alt="">Dusk</a><a class="btn ghost" href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-download>Get Dusk</a></nav>
+
+  <header class="hero">
+    <div class="eyebrow">Clipboard &amp; shortcuts for Windows 11</div>
+    <h1>Your clipboard,<br><span class="grad">one shake away.</span></h1>
+    <p>Everything you copy, your apps, emoji, translations, sound, music and your phone appear right under your pointer. No hunting. No switching windows.</p>
+    <div class="cta"><a class="btn" href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-download>Get Dusk</a><a class="btn ghost" href="#trailer">Watch the trailer</a></div>
+    <div class="small">Free · No account · No ads · No tracking</div>
+    <div class="ver">Version 1.6 beta · Updated 22 Dec 2026</div>
+    <figure class="demo"><img src="assets/demo.gif" width="800" height="450" alt="Dusk in action: shaking the mouse opens the popup under the pointer, and clicking a copied clip pastes it"><figcaption>Shake. Click. Pasted.</figcaption></figure>
+  </header>
+
+  <section class="trailer" id="trailer">
+    <div class="eyebrow">The trailer</div><h2>See it all <span class="grad">in under a minute.</span></h2>
+    <div class="frame"><video controls preload="metadata" poster="assets/trailer-poster.jpg"><source src="assets/Dusk%20trailer%201080p.mp4" type="video/mp4"></video></div>
+  </section>
+
+  <section class="f">
+    <div class="txt"><div class="eyebrow">Shake to open</div><h2>Everything you copied. <span class="grad">Under your pointer.</span></h2>
+      <ul><li>Click a clip to paste it where you were typing</li><li>Right-click to pin what you reuse</li><li>Drag images and files into any app</li><li>Scroll any block to go further back</li></ul></div>
+    <div class="frame"><img src="assets/02-clipboard.jpg" alt="The Dusk popup: text, files, apps, quick actions, sound, brightness, music, emoji and translate"></div>
+  </section>
+
+  <section class="f flip">
+    <div class="txt"><div class="eyebrow">Controls</div><h2>Sound, light <span class="grad">and your music.</span></h2>
+      <p>Add a volume slider, screen brightness and what's playing to your popup. Rest on the sound slider to switch between speakers and headphones. Quick actions to mute the microphone, sleep, or empty the Recycle Bin.</p></div>
+    <div class="frame"><img src="assets/03-sound-brightness-and-music.jpg" alt="Sound, Brightness and Now playing blocks"></div>
+  </section>
+
+  <section class="f">
+    <div class="txt"><div class="eyebrow">Radial menu</div><h2>Hold right-click. <span class="grad">A ring of shortcuts.</span></h2>
+      <p>Move toward an action and let go. Up to 12 slots, a ring for each app, any action, keyboard shortcut or app. A quick right-click still opens the usual menu.</p></div>
+    <div class="frame"><img src="assets/04-radial-menu.jpg" alt="The radial menu with twelve slots"></div>
+  </section>
+
+  <section class="f flip">
+    <div class="txt"><div class="eyebrow">Languages</div><h2>Wrong keyboard? <span class="grad">Fixed in one click.</span></h2>
+      <p>Select the line you typed in the wrong layout and choose Fix keyboard layout. Dusk retypes it and switches your keyboard. Select text anywhere and the Translate block translates it at once; Replace puts it back.</p></div>
+    <div class="frame"><img src="assets/05-keyboard-fix-and-translate.jpg" alt="Fix keyboard layout and the Translate block"></div>
+  </section>
+
+  <section class="f">
+    <div class="txt"><div class="eyebrow">Pairo</div><h2>Your phone, <span class="grad">without a phone app.</span></h2>
+      <p>Scan a code and swap text and files with your iPhone or Android phone. Nothing to install on the phone, and you can share from any app there. Off until you turn it on.</p></div>
+    <div class="frame"><img src="assets/06-share-with-your-phone.jpg" alt="Pairo on a phone next to the Pairo block in the popup"></div>
+  </section>
+
+  <section class="f flip">
+    <div class="txt"><div class="eyebrow">Make it yours</div><h2>Arrange it. <span class="grad">Light or dark.</span></h2>
+      <p>Press Edit under the popup to move, resize, swap and add blocks anywhere on screen, and pick quick actions from five tabs. Dusk follows your Windows theme, or pick your own.</p></div>
+    <div class="frame"><img src="assets/07-edit-mode-and-themes.jpg" alt="Edit mode in the light look next to the dark popup"></div>
+  </section>
+
+  <section class="f">
+    <div class="txt"><div class="eyebrow">On your taskbar</div><h2>Apps, clips and phone, <span class="grad">a hover away.</span></h2>
+      <p>Your app tray, pinned clips and Pairo, in the corner, next to your apps, or right between them. Your latest copies wait beside them as bubbles.</p></div>
+    <div class="frame"><img src="assets/08-taskbar.jpg" alt="Dusk's buttons and bubbles on the Windows taskbar"></div>
+  </section>
+
+  <section class="f flip">
+    <div class="txt"><div class="eyebrow">Easy to start</div><h2>A setup guide <span class="grad">that does the teaching.</span></h2>
+      <p>Dusk walks you through your own popup, ring and phone, one step at a time, with things to try right there. Nothing you try runs in your other apps.</p></div>
+    <div class="frame"><img src="assets/09-setup-guide.jpg" alt="The Dusk setup guide"></div>
+  </section>
+
+  <!-- What people say: shown only once QUOTES (in the script) has real lines from real people -->
+  <div class="more" id="quotes" hidden>
+    <h2>What people say</h2>
+    <div class="grid" id="quote-grid"></div>
+  </div>
+
+  <div class="more">
+    <h2>Private by design</h2>
+    <div class="grid">
+      <div class="tile"><b>Stays on your PC</b><span>Your clipboard history never leaves it. Text history is encrypted to your Windows account.</span></div>
+      <div class="tile"><b>No account, no ads</b><span>Nothing to sign up for and nothing tracking you.</span></div>
+      <div class="tile"><b>Two things leave your PC</b><span>Text you type or select with the Translate block on goes to Google Translate. What you share through Pairo goes to your own phone.</span></div>
+      <div class="tile"><b>One small file</b><span>Double-click and it installs itself. Windows 11, mouse required.</span></div>
+    </div>
+  </div>
+
+  <div class="end" id="get">
+    <h2>Meet <span class="grad">Dusk.</span></h2>
+    <a class="btn" href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-download>Get Dusk for Windows 11</a>
+    <div class="small">Free · Windows 11 · no installer</div>
+    <div class="ver">Version 1.6 beta · Updated 22 Dec 2026</div>
+  </div>
+  <footer>Dusk · Clipboard &amp; Shortcuts for Windows 11 · <a class="tip-link" href="https://ko-fi.com/DUSKtip" target="_blank" rel="noopener" data-tip>Support Dusk</a></footer>
+</div>
+<div class="tip-back" id="tip" hidden>
+  <div class="tip" role="dialog" aria-modal="true" aria-labelledby="tip-title" aria-describedby="tip-text">
+    <button class="x" type="button" aria-label="Close" data-close>&times;</button>
+    <img src="assets/logo.png" alt="">
+    <h2 id="tip-title">Your download <span class="grad">has started</span></h2>
+    <p id="tip-text">Dusk is free and made by one designer. If it makes your day easier, you can buy me a coffee.</p>
+    <div class="chips" aria-label="Tip amount (you choose on the next page)">
+      <a class="chip" href="https://ko-fi.com/DUSKtip" target="_blank" rel="noopener" data-tip>$3</a>
+      <a class="chip" href="https://ko-fi.com/DUSKtip" target="_blank" rel="noopener" data-tip>$5</a>
+      <a class="chip" href="https://ko-fi.com/DUSKtip" target="_blank" rel="noopener" data-tip>$10</a>
+    </div>
+    <a class="btn" href="https://ko-fi.com/DUSKtip" target="_blank" rel="noopener" data-tip>&#9749; Buy me a coffee</a>
+    <button class="no" type="button" data-close>No thanks</button>
+    <span class="again">Didn't start? <a href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-again>Download again</a></span>
+  </div>
+</div>
+<script>
+// Tip page (Ko-fi). The links above already point here, so they work without JavaScript too.
+const TIP_URL = "https://ko-fi.com/DUSKtip";
+// Real quotes only, with the person's OK: { text: "…", name: "First name" }. Empty = the row stays hidden.
+const QUOTES = [];
+(function () {
+  if (!QUOTES.length) return;
+  var g = document.getElementById("quote-grid");
+  QUOTES.forEach(function (q) {
+    var t = document.createElement("div"); t.className = "tile quote";
+    var sp = document.createElement("span"); sp.textContent = "\u201C" + q.text + "\u201D";
+    var b = document.createElement("b"); b.textContent = "\u2014 " + q.name;
+    t.appendChild(sp); t.appendChild(b); g.appendChild(t);
+  });
+  document.getElementById("quotes").hidden = false;
+})();
+
+(function () {
+  var links = document.querySelectorAll("[data-tip]");
+  for (var i = 0; i < links.length; i++) links[i].href = TIP_URL;
+
+  var back = document.getElementById("tip"), box = back.querySelector(".tip"), opener = null, timer = 0;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function focusables() { return box.querySelectorAll("a[href], button"); }
+  function open(from) {
+    opener = from; clearTimeout(timer);
+    back.hidden = false;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { back.classList.add("on"); }); });
+    document.body.style.overflow = "hidden";
+    box.querySelector(".btn").focus({ preventScroll: true });
+  }
+  function close() {
+    if (back.hidden) return;
+    back.classList.remove("on");
+    document.body.style.overflow = "";
+    timer = setTimeout(function () { back.hidden = true; }, reduce ? 0 : 300);
+    if (opener && opener.focus) opener.focus({ preventScroll: true });
+  }
+  // The link itself starts the download; the popup only opens beside it.
+  var dls = document.querySelectorAll("[data-download]");
+  for (var j = 0; j < dls.length; j++) dls[j].addEventListener("click", function () { open(this); });
+  back.addEventListener("click", function (e) { if (e.target === back || e.target.closest("[data-close]")) close(); });
+  document.addEventListener("keydown", function (e) {
+    if (back.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); return; }
+    if (e.key === "Tab") {
+      var f = focusables(), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+})();
+</script>
+</body></html>
