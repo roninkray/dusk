@@ -17,7 +17,7 @@
 <script>document.documentElement.className += " js";</script>
 </head>
 <body>
-<a class="skip" href="#stage">Skip to the tour</a>
+<a class="skip" href="#wiggle">Skip to the playground</a>
 
 <div class="sky" aria-hidden="true"><div class="stars"></div><svg class="planet" viewBox="0 0 400 400"><defs>
   <linearGradient id="pl" x1=".22" y1=".92" x2=".78" y2=".08"><stop offset="0" stop-color="#FFC08A"/><stop offset=".32" stop-color="#F0708C"/><stop offset=".68" stop-color="#6650D6"/><stop offset="1" stop-color="#2B2E8E"/></linearGradient>
@@ -27,270 +27,139 @@
   <g transform="rotate(-18 200 200)"><ellipse cx="200" cy="200" rx="196" ry="54" fill="none" stroke="url(#orb)" stroke-width="5" clip-path="url(#plback)"/></g>
   <circle cx="200" cy="200" r="118" fill="url(#pl)"/><circle cx="200" cy="200" r="118" fill="url(#plshine)"/>
   <g transform="rotate(-18 200 200)"><ellipse cx="200" cy="200" rx="196" ry="54" fill="none" stroke="url(#orb)" stroke-width="5" clip-path="url(#plfront)"/></g>
-</svg><div class="dim"></div></div>
+</svg></div>
 
 <header class="top">
-  <a class="brand" href="#shake" data-go="0"><img src="assets/dusk-icon.svg" width="34" height="34" alt="">Dusk</a>
+  <a class="brand" href="#top"><img src="assets/dusk-icon.svg" width="34" height="34" alt="">Dusk</a>
   <div class="top-r">
-    <a class="lnk" href="https://ko-fi.com/dusktip" target="_blank" rel="noopener" data-support>Support</a>
+    <a class="lnk" href="https://ko-fi.com/RoninKr" target="_blank" rel="noopener" data-support>Support</a>
     <a class="btn btn-get" href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-download>Get Dusk</a>
   </div>
 </header>
 
-<main id="stage" tabindex="-1">
+<nav class="dots" aria-label="Sections"><ol></ol></nav>
+<p class="sr-only" id="live" aria-live="polite"></p>
 
-<!-- 1. SHAKE -->
-<section class="ch ch-shake" id="ch-shake" data-id="shake" data-name="Shake" aria-label="Shake">
+<main>
+
+<section class="sec hero" id="top" data-name="Dusk" aria-labelledby="h-top">
   <div class="copy">
-    <h1>Shake your mouse.<br>Your stuff comes to&nbsp;you.</h1>
-    <p>Dusk is a small widget for Windows 11. Give the mouse a quick shake and a popup opens right under the pointer: what you copied, your files, apps, emoji. Move away and it's gone.</p>
+    <p class="kicker"><img src="assets/dusk-icon.svg" width="26" height="26" alt="">Dusk <span>·</span> for Windows 11</p>
+    <h1 id="h-top">Your clipboard,<br>one shake away.</h1>
+    <p class="lede">A small free widget that keeps what you copied, your apps, emoji and your phone right under your pointer. Everything below is a working copy of the real thing. Go on, play with it.</p>
     <div class="cta">
       <a class="btn" href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-download>Get Dusk, it's free</a>
-      <button class="lnk" type="button" data-next>Take the tour <span aria-hidden="true">&rarr;</span></button>
+      <a class="lnk" href="#wiggle">Start playing <span aria-hidden="true">&darr;</span></a>
     </div>
     <p class="fine">Free · No account · No ads · No tracking<br><span class="ver">Version 1.6 beta · Updated 22 Dec 2026</span></p>
   </div>
-  <div class="play play-shake" data-shake-zone>
-    <div class="note note-shake" aria-hidden="true"><span>shake it anywhere over here</span><svg viewBox="0 0 120 60"><path d="M6 10c22 2 44 6 60 18s22 18 40 22"/><path d="M92 40l14 10-16 4"/></svg></div>
-    <svg class="cursor-g" viewBox="0 0 24 34" aria-hidden="true"><path d="M2 2l19 18.5-8.4 1 4.8 9.6-3.6 1.7-4.6-9.7L2 28.5z"/></svg>
-    <div class="meter" aria-hidden="true"><svg viewBox="0 0 200 30"><path class="meter-bg" d="M4 15c12-12 20 12 32 0s20 12 32 0 20 12 32 0 20 12 32 0 20 12 32 0 20 12 28 0"/><path class="meter-fg" d="M4 15c12-12 20 12 32 0s20 12 32 0 20 12 32 0 20 12 32 0 20 12 32 0 20 12 28 0"/></svg></div>
-    <button class="tap-alt" type="button" data-open-pop>No mouse? Tap to open it</button>
-    <figure class="gif-m"><img src="assets/demo.gif" width="800" height="450" loading="lazy" alt="Dusk on a PC: shaking the mouse opens the popup, and clicking a copied clip pastes it"><figcaption>On a PC it looks like this.</figcaption></figure>
-    <img class="still" src="assets/01-shake-to-open.jpg" alt="Shaking the mouse opens the Dusk popup" loading="lazy">
-  </div>
+  <a class="scroll-cue" href="#wiggle" aria-hidden="true" tabindex="-1"><i></i>scroll</a>
 </section>
 
-<!-- 2. CLIPBOARD -->
-<section class="ch" id="ch-clipboard" data-id="clipboard" data-name="Copied text" aria-label="Copied text">
+<section class="sec play-sec" id="wiggle" data-name="Wiggle menu" aria-labelledby="h-wiggle">
   <div class="copy">
-    <h2>Everything you copied, one click&nbsp;away.</h2>
-    <p>Dusk keeps what you copy. Click a clip and it's pasted where you were typing. Pin the ones you reuse, so they stay on top.</p>
-    <p class="try">Click a line in the note to copy it. Then put the cursor in the reply and click the clip.</p>
-  </div>
-  <div class="play play-clip">
-    <div class="win note-win" data-clip-src>
-      <div class="win-bar"><span class="win-ico ico-notepad"></span>Notes.txt</div>
-      <div class="win-body">
-        <button type="button" class="line">Meeting moved to Thursday, 10:00.</button>
-        <button type="button" class="line">https://example.com/q4-launch</button>
-        <button type="button" class="line">Thanks! I'll send the final files tonight.</button>
-        <button type="button" class="line">Order no. 4471-B</button>
-      </div>
+    <p class="kicker"><svg class="ico" aria-hidden="true"><use href="#i-shake"/></svg>Wiggle menu</p>
+    <h2 id="h-wiggle">Shake the mouse. Your stuff comes&nbsp;to&nbsp;you.</h2>
+    <p>A quick shake anywhere and a popup opens right under the pointer: what you copied, your pictures, apps, quick actions, emoji, translate. Click something and it goes where you were typing. Move off it and it's gone.</p>
+    <div class="hints" data-hints="wiggle">
+      <p class="hints-h">Try it <span class="hints-n"></span></p>
+      <ol>
+        <li data-step="open" data-touch="Tap &ldquo;Tap to shake&rdquo; on the desktop.">Shake your mouse left and right over the desktop.</li>
+        <li data-step="paste" data-touch="Tap a line under Text. It lands where the cursor was in the note.">Click a line under Text. It lands where the cursor was in the note.</li>
+        <li data-step="emoji" data-touch="Tap to shake again and add an emoji the same way.">Shake again and add an emoji the same way.</li>
+        <li data-step="translate" data-touch="Select Lucía's Spanish line, tap to shake, then Replace.">Select Lucía's Spanish line, shake, and press Replace.</li>
+        <li data-step="leave" data-touch="Tap outside the popup. That's how it closes.">Now just move off the popup. That's how it closes.</li>
+      </ol>
+      <p class="hints-end">That's the popup. The app also has sound, brightness, music, a folder and your phone, and you arrange the blocks yourself.</p>
     </div>
-    <div class="win reply-win">
-      <div class="win-bar"><span class="win-ico ico-mail"></span>Reply</div>
-      <textarea class="reply" aria-label="Reply" spellcheck="false">Hi! </textarea>
+  </div>
+  <div class="stage" data-stage="wiggle">
+    <img class="still" src="assets/01-shake-to-open.jpg" alt="Shaking the mouse opens the Dusk popup under the pointer" loading="lazy">
+  </div>
+</section>
+
+<section class="sec play-sec" id="ring" data-name="Radial menu" aria-labelledby="h-ring">
+  <div class="copy">
+    <p class="kicker"><svg class="ico" aria-hidden="true"><use href="#i-ring"/></svg>Radial menu</p>
+    <h2 id="h-ring">Hold right-click. Your shortcuts, in&nbsp;a&nbsp;ring.</h2>
+    <p>Hold the right button, move toward an action, let go. Up to twelve slots, a different ring for each app, and a second ring for the rest. A quick right-click still opens the usual menu.</p>
+    <div class="hints" data-hints="ring">
+      <p class="hints-h">Try it <span class="hints-n"></span></p>
+      <ol>
+        <li data-step="open" data-touch="Press and hold anywhere on the desktop.">Hold the right mouse button anywhere on the desktop.</li>
+        <li data-step="fire" data-touch="Keep your finger down, slide to an action, let go.">Keep holding, move toward an action and let go.</li>
+        <li data-step="undo" data-touch="Cut the marked words, then hold again and Undo.">Select a few words, Cut them, then Undo.</li>
+        <li data-step="second" data-touch="Hold again, slide onto Second ring and wait a moment.">Hold again and push out past Second ring.</li>
+        <li data-step="quick" data-mouse-only>A quick right-click? Still your usual menu.</li>
+      </ol>
+      <p class="hints-end">You pick what goes in the ring: any action, a keyboard shortcut or an app. Each app can have its own.</p>
     </div>
-    <div class="pop-slot" data-pop="clip"></div>
-    <img class="still" src="assets/02-clipboard.jpg" alt="The Copied text block" loading="lazy">
+  </div>
+  <div class="stage" data-stage="ring">
+    <img class="still" src="assets/04-radial-menu.jpg" alt="The radial menu around the pointer" loading="lazy">
   </div>
 </section>
 
-<!-- 3. FILES -->
-<section class="ch" id="ch-files" data-id="files" data-name="Files" aria-label="Files and images">
+<section class="sec play-sec" id="taskbar" data-name="Taskbar buttons" aria-labelledby="h-taskbar">
   <div class="copy">
-    <h2>Your latest files and pictures. Drag them anywhere.</h2>
-    <p>Screenshots, downloads, things you copied in Explorer. Rest on one for a big preview. Drag it straight into an email, a chat, a folder.</p>
-    <p class="try" data-touch="Tap a picture for the big view. Then drag one onto the email.">Hover a picture. Then drag one onto the email.</p>
-  </div>
-  <div class="play play-files">
-    <div class="pop-slot" data-pop="files"></div>
-    <div class="win mail-win" data-drop>
-      <div class="win-bar"><span class="win-ico ico-mail"></span>New message</div>
-      <div class="win-body"><div class="mail-to">To: <span>studio</span></div><div class="mail-sub">The pictures from Sunday</div><div class="mail-att" aria-live="polite"></div><div class="mail-drop">Drop files here</div></div>
+    <p class="kicker"><svg class="ico" aria-hidden="true"><use href="#i-taskbar"/></svg>Taskbar buttons</p>
+    <h2 id="h-taskbar">Apps, clips and your phone, a hover&nbsp;away.</h2>
+    <p>Dusk adds a few buttons to your taskbar: an app tray, pinned clips and Pairo, with your latest copies beside them, ready to paste. In the corner, or right next to your apps.</p>
+    <div class="hints" data-hints="taskbar">
+      <p class="hints-h">Try it <span class="hints-n"></span></p>
+      <ol>
+        <li data-step="open" data-touch="Tap the first Dusk button on the taskbar.">Rest on the first Dusk button on the taskbar.</li>
+        <li data-step="glide" data-touch="Tap the next one. The list glides over.">Slide over to the next button. The list glides along.</li>
+        <li data-step="paste" data-touch="Open Pinned clips and tap one to paste it into the note.">Click a copy on the taskbar to paste it into the note.</li>
+        <li data-step="where">Now move the buttons to the corner.</li>
+      </ol>
+      <p class="hints-end">Turn any of them off in Settings, or drag them between your pinned apps.</p>
     </div>
-    <div class="preview" aria-hidden="true"><div class="pv-img"></div><div class="pv-name"></div></div>
-    <img class="still" src="assets/02-clipboard.jpg" alt="The Files and images block" loading="lazy">
   </div>
-</section>
-
-<!-- 4. APPS & QUICK ACTIONS -->
-<section class="ch" id="ch-actions" data-id="actions" data-name="Apps &amp; actions" aria-label="Apps and quick actions">
-  <div class="copy">
-    <h2>Your apps, and the small jobs you do twenty times a&nbsp;day.</h2>
-    <p>Open apps from the popup. Add quick actions: snip, dark mode, a timer, keep the PC awake, mute the mic, paste as plain text, sleep. They come in five tabs: Capture, Media, Windows, System, Text.</p>
-    <p class="try">Press a few. They work on this little desktop.</p>
-  </div>
-  <div class="play play-actions">
-    <div class="mini-desk" data-desk>
-      <div class="md-wins"></div>
-      <div class="md-bar"><span class="md-start"></span><span class="md-tray"></span><span class="md-clock">18:05</span></div>
-      <div class="md-flash"></div>
-    </div>
-    <div class="pop-slot" data-pop="actions"></div>
-    <img class="still" src="assets/02-clipboard.jpg" alt="Apps and quick actions in the popup" loading="lazy">
-  </div>
-</section>
-
-<!-- 5. EMOJI -->
-<section class="ch" id="ch-emoji" data-id="emoji" data-name="Emoji" aria-label="Emoji">
-  <div class="copy">
-    <h2>Emoji, without the hunt.</h2>
-    <p>Search in English or Hebrew. Right-click for skin tones, and pin your favourites so they stay first.</p>
-    <p class="try" data-touch="Search &quot;coffee&quot;, or &#1500;&#1489;. Press and hold the thumbs up.">Search "coffee", or <span lang="he" dir="rtl">לב</span>. Right-click the thumbs up.</p>
-  </div>
-  <div class="play play-emoji">
-    <div class="chat">
-      <div class="bubble them">Are you coming tonight?</div>
-      <div class="chat-in"><input type="text" class="msg" aria-label="Your message" value="Yes! " spellcheck="false"><span class="send" aria-hidden="true"></span></div>
-    </div>
-    <div class="pop-slot" data-pop="emoji"></div>
-    <img class="still" src="assets/02-clipboard.jpg" alt="The Emoji block" loading="lazy">
-  </div>
-</section>
-
-<!-- 6. TRANSLATE -->
-<section class="ch" id="ch-translate" data-id="translate" data-name="Translate" aria-label="Translate">
-  <div class="copy">
-    <h2>Select it. It's translated.</h2>
-    <p>With the Translate block on, select text in any app and the translation is waiting when the popup opens. Press Replace and it goes back where the text was.</p>
-    <p class="try">Select a sentence in the email. Pick a language. Then Replace.</p>
-  </div>
-  <div class="play play-translate">
-    <div class="win es-win">
-      <div class="win-bar"><span class="win-ico ico-mail"></span>Lucía · Re: Thursday</div>
-      <div class="win-body es-text" lang="es" data-sel></div>
-    </div>
-    <div class="pop-slot" data-pop="translate"></div>
-    <img class="still" src="assets/05-keyboard-fix-and-translate.jpg" alt="The Translate block" loading="lazy">
-  </div>
-</section>
-
-<!-- 7. FIX LAYOUT -->
-<section class="ch" id="ch-layout" data-id="layout" data-name="Fix layout" aria-label="Fix keyboard layout">
-  <div class="copy">
-    <h2>Typed a whole line in the wrong keyboard?</h2>
-    <p>If you switch between Hebrew and English, you know this one. Select the line, choose Fix keyboard layout. Dusk retypes it and switches your keyboard.</p>
-    <p class="try">Press Fix. Or type your own: <kbd>akuo</kbd> is <span lang="he" dir="rtl">שלום</span> on the wrong keyboard.</p>
-  </div>
-  <div class="play play-layout">
-    <div class="fix-card">
-      <label class="fix-lbl" for="fix-in">You typed</label>
-      <div class="fix-row"><input id="fix-in" class="fix-in" type="text" spellcheck="false" autocomplete="off" dir="auto"><button type="button" class="btn btn-fix">Fix layout</button></div>
-      <div class="fix-chips"><span>Try:</span></div>
-      <div class="fix-pill" aria-live="polite"></div>
-    </div>
-    <div class="kbd" aria-hidden="true"></div>
-    <img class="still" src="assets/05-keyboard-fix-and-translate.jpg" alt="Fix keyboard layout" loading="lazy">
-  </div>
-</section>
-
-<!-- 8. RING -->
-<section class="ch ch-ring" id="ch-ring" data-id="ring" data-name="Radial menu" aria-label="Radial menu">
-  <div class="copy">
-    <h2>Hold right-click. A ring of shortcuts.</h2>
-    <p>Hold the right button, move toward an action, let go. Up to twelve slots, a different ring for each app, and a second ring behind the first. A quick right-click still opens the usual menu.</p>
-    <p class="try" data-touch="Press and hold in the box, slide to an action, let go. Or tap the button.">Hold the right button anywhere here. Push out past "Second ring" for the second ring.</p>
-  </div>
-  <div class="play play-ring" data-ring-zone>
-    <div class="ring-doc"><h3>Field notes</h3><p>The light goes orange first, then pink, then that blue that only lasts ten minutes. I keep meaning to photograph it and never do.</p></div>
-    <button class="tap-alt" type="button" data-open-ring>No mouse? Tap to show the ring</button>
-    <div class="ring-out" aria-live="polite"></div>
-    <img class="still" src="assets/04-radial-menu.jpg" alt="The radial menu" loading="lazy">
-  </div>
-</section>
-
-<!-- 9. CONTROLS -->
-<section class="ch" id="ch-controls" data-id="controls" data-name="Sound &amp; music" aria-label="Sound, brightness and music">
-  <div class="copy">
-    <h2>Sound, light and your music.</h2>
-    <p>Add a volume slider, screen brightness and what's playing. Rest on the sound slider to switch between speakers and headphones. The mouse wheel nudges the sliders.</p>
-    <p class="try">Drag the brightness. Yes, this page too.</p>
-  </div>
-  <div class="play play-controls">
-    <div class="pop-slot" data-pop="controls"></div>
-    <img class="still" src="assets/03-sound-brightness-and-music.jpg" alt="Sound, Brightness and Now playing blocks" loading="lazy">
-  </div>
-</section>
-
-<!-- 10. PHONE -->
-<section class="ch" id="ch-phone" data-id="phone" data-name="Your phone" aria-label="Pairo, your phone">
-  <div class="copy">
-    <h2>Your phone, without a phone&nbsp;app.</h2>
-    <p>Pairo is built in. Scan a code once, then share text, photos and files from any app on your iPhone or Android, and send things back. Nothing to install on the phone. Off until you turn it on.</p>
-    <p class="try">Send the photo from the phone. Then send a clip back.</p>
-  </div>
-  <div class="play play-phone">
-    <div class="phone">
-      <div class="ph-notch"></div>
-      <div class="ph-screen">
-        <div class="ph-head">Photos</div>
-        <div class="ph-photo"></div>
-        <div class="ph-share"><button type="button" class="ph-btn" data-send-pc>Send To PC</button></div>
-        <div class="ph-got" aria-live="polite"></div>
-      </div>
-    </div>
-    <div class="pop-slot" data-pop="phone"></div>
-    <div class="toast" aria-live="polite"></div>
-    <img class="still" src="assets/06-share-with-your-phone.jpg" alt="Pairo on a phone next to the Pairo block" loading="lazy">
-  </div>
-</section>
-
-<!-- 11. TASKBAR -->
-<section class="ch" id="ch-taskbar" data-id="taskbar" data-name="Taskbar" aria-label="On your taskbar">
-  <div class="copy">
-    <h2>Apps, clips and phone, a hover away.</h2>
-    <p>Dusk can sit on the taskbar too: an app tray, pinned clips and Pairo. In the corner, next to your apps, or right between them. Your latest copies wait beside them.</p>
-    <p class="try" data-touch="Tap the three buttons. Move them around.">Hover the buttons. Move them around.</p>
-  </div>
-  <div class="play play-taskbar">
-    <div class="seg" role="group" aria-label="Where they sit"><button type="button" aria-pressed="true" data-where="corner">Corner</button><button type="button" aria-pressed="false" data-where="next">Next to apps</button><button type="button" aria-pressed="false" data-where="between">Between them</button></div>
-    <div class="tb-wrap"><div class="tb-list" aria-live="polite"></div><div class="tb"></div></div>
+  <div class="stage" data-stage="taskbar">
     <img class="still" src="assets/08-taskbar.jpg" alt="Dusk's buttons on the Windows taskbar" loading="lazy">
   </div>
 </section>
 
-<!-- 12. MAKE IT YOURS -->
-<section class="ch" id="ch-yours" data-id="yours" data-name="Make it yours" aria-label="Make it yours">
+<section class="sec play-sec" id="pairo" data-name="Pairo" aria-labelledby="h-pairo">
   <div class="copy">
-    <h2>Arrange it. Light or dark.</h2>
-    <p>Press Edit under the popup and drag the blocks where you want them. Resize, swap, add, remove. Dusk follows your Windows theme, or pick your own.</p>
-    <p class="try">Drag a block onto another to swap them.</p>
-  </div>
-  <div class="play play-yours">
-    <div class="seg" role="group" aria-label="Look"><button type="button" aria-pressed="true" data-look="dark">Dark</button><button type="button" aria-pressed="false" data-look="light">Light</button></div>
-    <div class="pop-slot" data-pop="yours"></div>
-    <img class="still" src="assets/07-edit-mode-and-themes.jpg" alt="Edit mode and the light look" loading="lazy">
-  </div>
-</section>
-
-<!-- 13. PRIVATE -->
-<section class="ch" id="ch-private" data-id="private" data-name="Private" aria-label="Private by design">
-  <div class="copy">
-    <h2>What you copy stays on your PC.</h2>
-    <p>Your clipboard history never leaves it, and text history is encrypted to your Windows account. No account, no ads, nothing tracking you.</p>
-    <p>Two things can leave, and only if you turn them on. Here's exactly what.</p>
-  </div>
-  <div class="play play-private">
-    <div class="flow">
-      <div class="pc"><b>Your PC</b><ul><li>Clipboard history, encrypted</li><li>Pins, files, settings</li><li>Your ring and layout</li></ul></div>
-      <div class="lane" data-lane="tr"><label class="sw"><input type="checkbox" checked data-flow="tr"><span></span>Translate block</label><div class="arrow"><i></i></div><div class="dest">Google Translate<small>the text you select or type in the block</small></div></div>
-      <div class="lane" data-lane="pa"><label class="sw"><input type="checkbox" checked data-flow="pa"><span></span>Pairo</label><div class="arrow"><i></i></div><div class="dest">Your own phone<small>only what you choose to share</small></div></div>
-      <p class="flow-sum" aria-live="polite"></p>
+    <p class="kicker"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Pairo</p>
+    <h2 id="h-pairo">Your phone, without a phone&nbsp;app.</h2>
+    <p>Pairo is built in. Scan a code once, then share text, photos and files from any app on your iPhone or Android, and send things back. Nothing to install on the phone.</p>
+    <p class="small">It goes straight between your phone and your PC, over your Wi-Fi, or your own Tailscale when you're out. No account, no Dusk server in the middle. Off until you turn it on.</p>
+    <div class="hints" data-hints="pairo">
+      <p class="hints-h">Try it <span class="hints-n"></span></p>
+      <ol>
+        <li data-step="fromphone">On the phone, tap + and send a photo.</li>
+        <li data-step="bar">Open Pairo on the PC's taskbar. It's there too.</li>
+        <li data-step="tophone">Now the other way: send a clip to the phone.</li>
+        <li data-step="pin">Pin something on the phone so it stays on top.</li>
+      </ol>
+      <p class="hints-end">Text from the phone is ready to paste. Photos land in your popup. Your phone gets a banner for what the PC sends.</p>
     </div>
   </div>
+  <div class="stage" data-stage="pairo">
+    <img class="still" src="assets/06-share-with-your-phone.jpg" alt="Pairo on a phone next to the Pairo block on the PC" loading="lazy">
+  </div>
 </section>
 
-<!-- 14. GET -->
-<section class="ch ch-get" id="ch-get" data-id="get" data-name="Get Dusk" aria-label="Get Dusk">
+<section class="sec get" id="get" data-name="Get Dusk" aria-labelledby="h-get">
   <div class="copy">
-    <h2>That's Dusk.</h2>
-    <p>One small file. Double-click and it installs itself, then a short guide walks you through your own popup, ring and phone. Windows 11, mouse required.</p>
+    <p class="kicker"><img src="assets/dusk-icon.svg" width="26" height="26" alt="">Get Dusk</p>
+    <h2 id="h-get">That's Dusk. Take it&nbsp;home.</h2>
+    <p>One small file. Double-click and it installs itself, then a short guide sets up your own popup, ring, taskbar and phone. Windows 11, and a mouse helps.</p>
     <div class="cta">
       <a class="btn btn-big" href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-download>Get Dusk for Windows 11</a>
     </div>
     <p class="fine">Free · No account · No ads · No tracking<br><span class="ver">Version 1.6 beta · Updated 22 Dec 2026</span></p>
+  </div>
+  <div class="get-side">
+    <button class="poster" type="button" data-trailer hidden><img src="assets/trailer-poster.jpg" alt="" loading="lazy"><span><i aria-hidden="true">&#9654;</i>Watch the trailer, 53 seconds</span></button>
     <div class="coffee-card">
       <svg class="cup" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 18h24v12a10 10 0 0 1-10 10h-4a10 10 0 0 1-10-10z"/><path d="M34 21h3a5 5 0 0 1 0 10h-3"/><path class="steam" d="M17 13c-2-3 2-4 0-7M23 13c-2-3 2-4 0-7M29 13c-2-3 2-4 0-7"/></svg>
       <div><p>Dusk is free and made by one designer. If it saves you a few clicks a day, a coffee keeps it going.</p>
-      <a class="btn btn-coffee" href="https://ko-fi.com/dusktip" target="_blank" rel="noopener" data-support>Buy me a coffee</a></div>
+      <a class="btn btn-coffee" href="https://ko-fi.com/RoninKr" target="_blank" rel="noopener" data-support>Buy me a coffee</a></div>
     </div>
-  </div>
-  <div class="play play-get">
-    <figure class="trailer" id="trailer">
-      <video controls preload="none" poster="assets/trailer-poster.jpg" playsinline><source src="assets/Dusk%20trailer%201080p.mp4" type="video/mp4"></video>
-      <figcaption>The trailer, 53 seconds, with sound.</figcaption>
-    </figure>
     <!-- What people say: shown only once QUOTES (in site.js) has real lines from real people -->
     <div class="quotes" id="quotes" hidden><h3>What people say</h3><div id="quote-grid"></div></div>
   </div>
@@ -298,13 +167,11 @@
 
 </main>
 
-<nav class="bar" aria-label="Chapters">
-  <button class="bar-arrow" type="button" data-prev aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <ol class="bar-ch"></ol>
-  <button class="bar-now" type="button" aria-haspopup="true" aria-expanded="false"><span class="bar-n"></span><span class="bar-t"></span></button>
-  <button class="bar-arrow" type="button" data-next aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-  <div class="bar-clock" aria-hidden="true"><b>17:40</b><span>22/12/2026</span></div>
-</nav>
+<footer class="foot">
+  <span><img src="assets/dusk-icon.svg" width="20" height="20" alt="">Dusk, made by one designer.</span>
+  <span>Free for Windows 11 · No tracking on this page</span>
+  <a href="https://ko-fi.com/RoninKr" target="_blank" rel="noopener" data-support>Support Dusk</a>
+</footer>
 
 <dialog class="sheet" id="tip" aria-labelledby="tip-title">
   <div class="sheet-scroll">
@@ -313,15 +180,20 @@
     <p>Dusk is free and made by one designer. If it makes your day easier, you can buy me a coffee. <span data-mode="dl">The download is yours either way.</span></p>
     <button class="btn btn-coffee" type="button" data-reveal>Buy me a coffee</button>
     <div class="receipt" hidden>
-      <div class="receipt-top"><span>Ko-fi</span><span>dusktip</span></div>
+      <div class="receipt-top"><span>Ko-fi</span><span>RoninKr</span></div>
       <div class="receipt-frame"><p class="receipt-wait">Loading Ko-fi…</p></div>
-      <p class="receipt-note">Pick an amount and pay with PayPal, right here. If it doesn't load, <a href="https://ko-fi.com/dusktip" target="_blank" rel="noopener">open Ko-fi</a>.</p>
+      <p class="receipt-note">Pick an amount and pay with PayPal, right here. If it doesn't load, <a href="https://ko-fi.com/RoninKr" target="_blank" rel="noopener">open Ko-fi</a>.</p>
     </div>
   </div>
   <div class="sheet-foot">
     <button class="lnk" type="button" data-close>No thanks</button>
     <span class="again" data-mode="dl">Didn't start? <a href="https://drive.usercontent.google.com/download?id=182KkaUdHnz3n4uM_BmfAiIrlqOdFBrwa&amp;export=download&amp;confirm=t" data-again>Download again</a></span>
   </div>
+</dialog>
+
+<dialog class="sheet film" id="film" aria-label="Dusk trailer">
+  <video controls preload="none" poster="assets/trailer-poster.jpg" playsinline><source src="assets/Dusk%20trailer%201080p.mp4" type="video/mp4"></video>
+  <div class="sheet-foot"><button class="lnk" type="button" data-close>Close</button></div>
 </dialog>
 
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -334,46 +206,36 @@
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
   <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 4.5h6v2.5H9zM9 5.5H7a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 7 20.5h3M15 5.5h2A1.5 1.5 0 0 1 18.5 7v3"/><rect x="12" y="11" width="8" height="9.5" rx="1.5"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6.5" cy="17" r="2.8"/><circle cx="17.5" cy="17" r="2.8"/><path d="M8.5 15L17 4M15.5 15L7 4"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2s-.5-2.5 1.5-2.5h2A3 3 0 0 0 20 12.5 8.5 8.5 0 0 0 12 4z"/><circle cx="8" cy="11" r=".9"/><circle cx="10.5" cy="7.8" r=".9"/><circle cx="14.5" cy="8" r=".9"/><circle cx="16.8" cy="11" r=".9"/></symbol>
-  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5"/><path d="M17.5 7.5a6.5 6.5 0 0 1 0 9"/></symbol>
-  <symbol id="i-vol1" viewBox="0 0 24 24"><path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5"/></symbol>
-  <symbol id="i-vol0" viewBox="0 0 24 24"><path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
-  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14M18 5.5L9 12l9 6.5z"/></symbol>
-  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M6 5.5L15 12l-9 6.5z"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5L18.5 12 8 18.5z"/></symbol>
-  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M5 9h13l-3.5-3.5M19 15H6l3.5 3.5"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4.5 9.5 9 5"/><path d="M4.5 9.5H14a5 5 0 0 1 0 10h-3"/></symbol>
-  <symbol id="i-textsize" viewBox="0 0 24 24"><path d="M3 18l3.5-9 3.5 9M4.3 15h4.4M11 18l5-13 5 13M12.8 13.5h6.4"/></symbol>
   <symbol id="i-translate" viewBox="0 0 24 24"><path d="M3.5 19l4-10 4 10M5 15.5h5M13 5h7M16.5 3.5V5M14 5c.5 3 2.5 5.5 6 7M19 5c-.5 3-2.5 5.5-6 7"/></symbol>
-  <symbol id="i-imgsearch" viewBox="0 0 24 24"><rect x="4" y="4" width="13" height="13" rx="2.5"/><path d="M4.5 14l3.5-3.5 3 3 2-2 3.5 3.5"/><circle cx="17" cy="17" r="3"/><path d="M19.2 19.2l1.8 1.8"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18 7l1.5-1.5"/></symbol>
   <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 9.5h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M9 3.5c-1 1.5 1 2 0 3.5M12.5 3.5c-1 1.5 1 2 0 3.5"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></symbol>
   <symbol id="i-micoff" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M4 4l16 16"/></symbol>
-  <symbol id="i-plain" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M8.5 19h7"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
-  <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M12 4v7M7 6.5a7 7 0 1 0 10 0"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5.5" y="3.5" width="13" height="17" rx="2.5"/><path d="M8.5 7h7M9 11h.01M12 11h.01M15 11h.01M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/></symbol>
   <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.5H8M12 8v4.5l3 2"/></symbol>
   <symbol id="i-shake" viewBox="0 0 24 24"><path d="M9 4l9.5 9.5-4.2.6 2.6 5-2 1-2.6-5L9 18z"/><path d="M3 8c1-1 1 1 2 0M3 12c1-1 1 1 2 0"/></symbol>
-  <symbol id="i-files" viewBox="0 0 24 24"><rect x="4" y="5" width="12" height="14" rx="2.5"/><path d="M7 15l2.5-3 2 2 1.5-1.5L16 15M19.5 8v11a2.5 2.5 0 0 1-2.5 2.5H8"/></symbol>
   <symbol id="i-emoji" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0"/><circle cx="9.3" cy="10" r=".8"/><circle cx="14.7" cy="10" r=".8"/></symbol>
-  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14h8"/></symbol>
   <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v5.5M12 15v5.5M3.5 12H9M15 12h5.5"/></symbol>
   <symbol id="i-taskbar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 15.5h18M8 17.2h.01M12 17.2h.01M16 17.2h.01"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l1-4L15.5 5.5l3 3L9 18z"/><path d="M13.5 7.5l3 3"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
-  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></symbol>
-  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4.5 16v-3.5a7.5 7.5 0 0 1 15 0V16"/><rect x="4" y="14" width="4" height="6" rx="1.5"/><rect x="16" y="14" width="4" height="6" rx="1.5"/></symbol>
-  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12l14-7-5 15-3-6z"/><path d="M11 14l8-9"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10M12 10V4.5a1.5 1.5 0 0 1 3 0V10M15 10V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3.5 14a1.5 1.5 0 0 1 2.3-1.9L9 15"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="5.5"/><path d="M12 7v3"/></symbol>
+  <symbol id="i-rclick" viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="5.5"/><path d="M12 3.5v7h5.5" /><path d="M12.5 4.2a5 5 0 0 1 4.3 5.8H12.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
 </defs></svg>
 
 <script src="assets/site.js" defer></script>
