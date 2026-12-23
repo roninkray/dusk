@@ -76,7 +76,7 @@ const APP = {
 };
 const APPNAME = { calc: "Calculator", notepad: "Notepad", paint: "Paint", snip: "Snipping Tool", terminal: "Terminal", folder: "File Explorer", settings: "Settings", sticky: "Sticky Notes", clock: "Clock", edge: "Edge", search: "Search" };
 const PDF = '<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M6 2h26l14 14v36a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#f4f5f7"/><path d="M32 2v12a2 2 0 0 0 2 2h12z" fill="#d5d8de"/><rect x="4" y="30" width="30" height="14" rx="2" fill="#d93a3a"/><text x="19" y="40.5" font-family="Segoe UI,Arial" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">PDF</text></svg>';
-const PIC = n => "url(assets/pics/" + n + ".jpg)";
+const PIC = n => "url(assets/pic-" + n + ".jpg)";
 const TILES = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:1.7"><rect x="4.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8"/></svg>';
 
 /* ================= the sky, the parts rising in, the rail ================= */
