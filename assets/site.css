@@ -753,3 +753,6 @@ html:not(.js) .foot { position:static; margin-top:40px; }
 
 /* only the slices take clicks: icons and lines on top let them through */
 .ring .ri, .ring .hub-ico, .ring .rl, .ring .edge, .ring .div, .ring .rim, .ring .rimin, .ring .trace, .ring .rest, .ring .ptrg, .ring .disc { pointer-events:none; }
+
+.foot a, .m-foot a { color:var(--ink2); text-decoration:none; border-bottom:1px solid rgba(233,163,208,.45); transition:color .2s, border-color .2s; }
+.foot a:hover, .m-foot a:hover, .foot a:focus-visible, .m-foot a:focus-visible { color:#fff; border-color:#E9A3D0; }
