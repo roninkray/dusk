@@ -1,11 +1,11 @@
-/* Dusk website: chapters, the sky, the live demos and the tip sheet.
+/* Dusk website: one scrolling page, four playgrounds that behave like the app, and the tip sheet.
    No network calls, except the Ko-fi panel, and only after "Buy me a coffee" is pressed. */
 (function () {
 "use strict";
 
 // Tips (Ko-fi). The links in the page already point here, so they work without JavaScript too.
-const TIP_URL = "https://ko-fi.com/dusktip";
-const KOFI_EMBED = "https://ko-fi.com/dusktip/?hidefeed=true&widget=true&embed=true&preview=true";
+const TIP_URL = "https://ko-fi.com/RoninKr";
+const KOFI_EMBED = "https://ko-fi.com/roninkr/?hidefeed=true&widget=true&embed=true&preview=true";
 // Real quotes only, with the person's OK: { text: "…", name: "First name" }. Empty = the row stays hidden.
 const QUOTES = [];
 
@@ -13,34 +13,42 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const touchy = matchMedia("(hover: none)").matches;
 const ico = (n, c) => '<svg class="ico' + (c ? " " + c : "") + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function frag(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
-function chipAt(host, x, y, html, ms) {
-  const c = frag('<div class="chip">' + html + "</div>"); c.style.left = x + "px"; c.style.top = y + "px";
-  host.appendChild(c); setTimeout(() => c.remove(), ms || 1650);
+const later = (ms, f) => setTimeout(f, reduce ? Math.min(ms, 30) : ms);
+// a word of feedback floating up from a point inside host
+function chip(host, x, y, html, ms) {
+  const c = frag('<div class="chip">' + html + "</div>"), w = host.clientWidth;
+  c.style.left = (w > 200 ? clamp(x, 100, w - 100) : x) + "px"; c.style.top = Math.max(y, 50) + "px";
+  host.appendChild(c); setTimeout(() => c.remove(), ms || 1800);
 }
+function rel(host, cx, cy) { const r = host.getBoundingClientRect(); return [cx - r.left, cy - r.top]; }
+const hhmm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 
 /* ---------------- app icons (drawn, simplified) ---------------- */
 const APP = {
   calc: '<svg viewBox="0 0 40 40"><rect x="7" y="4" width="26" height="32" rx="4" fill="#5b6270"/><rect x="10" y="7" width="20" height="7" rx="1.5" fill="#57d3f5"/><g fill="#c9ced8"><rect x="10" y="17" width="5" height="4" rx="1"/><rect x="17.5" y="17" width="5" height="4" rx="1"/><rect x="10" y="23" width="5" height="4" rx="1"/><rect x="17.5" y="23" width="5" height="4" rx="1"/><rect x="10" y="29" width="5" height="4" rx="1"/><rect x="17.5" y="29" width="5" height="4" rx="1"/></g><rect x="25" y="17" width="5" height="16" rx="1" fill="#2a5bd8"/></svg>',
   notepad: '<svg viewBox="0 0 40 40"><rect x="8" y="6" width="24" height="30" rx="3" fill="#45b8f0"/><rect x="8" y="31" width="24" height="5" rx="2" fill="#c0703a"/><g stroke="#1f5f9a" stroke-width="2" stroke-linecap="round"><path d="M13 14h14M13 19h14M13 24h14"/></g><g fill="#2a62a8"><circle cx="13" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="23" cy="6" r="2"/><circle cx="28" cy="6" r="2"/></g></svg>',
   paint: '<svg viewBox="0 0 40 40"><path d="M20 6C11 6 5 12 5 20c0 7 6 13 13 13 3 0 3-2 2-4-1-1.5 0-3.5 2-3.5h4c5 0 9-3 9-8C35 11 28 6 20 6z" fill="#46a6ff"/><circle cx="12" cy="18" r="3" fill="#ffcf3a"/><circle cx="17" cy="11.5" r="3" fill="#ff5a5a"/><circle cx="25" cy="11.5" r="3" fill="#43d17a"/><path d="M31 14l-9 15" stroke="#9a6b3a" stroke-width="3" stroke-linecap="round"/><path d="M21 28l-2 5 4-3z" fill="#333"/></svg>',
+  snip: '<svg viewBox="0 0 40 40"><rect x="6" y="6" width="22" height="22" rx="3" fill="#fff" stroke="#d9dde6" stroke-width="1.5"/><path d="M6 13h22M13 6v22" stroke="#e8505b" stroke-width="2.4" stroke-dasharray="3 2.4"/><circle cx="26" cy="29" r="4" fill="none" stroke="#2a6fe0" stroke-width="2.4"/><circle cx="33" cy="22" r="4" fill="none" stroke="#2a6fe0" stroke-width="2.4"/><path d="M28.5 26l6-9M30 32l-9-7" stroke="#2a6fe0" stroke-width="2"/></svg>',
   terminal: '<svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="25" rx="3" fill="#2b2d33"/><rect x="4" y="8" width="32" height="5" rx="2" fill="#4a4d57"/><path d="M10 18l5 4-5 4" fill="none" stroke="#e8e8ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 27h10" stroke="#e8e8ee" stroke-width="2.4" stroke-linecap="round"/></svg>',
   folder: '<svg viewBox="0 0 40 40"><path d="M4 11a3 3 0 0 1 3-3h8l3 3h15a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#f5b81f"/><rect x="4" y="15" width="32" height="18" rx="3" fill="#ffd257"/><rect x="13" y="26" width="14" height="4" rx="1.5" fill="#2a7de0"/></svg>',
   settings: '<svg viewBox="0 0 40 40"><g transform="translate(20 20)"><circle r="12" fill="#7b8696"/><g fill="#7b8696">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => '<rect x="-3" y="-16" width="6" height="8" rx="1.5" transform="rotate(' + a + ')"/>').join("") + '</g><circle r="6.5" fill="#2a7de0"/><circle r="3.5" fill="#e9eef6"/></g></svg>',
   sticky: '<svg viewBox="0 0 40 40"><path d="M7 7h26v18l-8 8H7z" fill="#ffd93b"/><path d="M33 25h-8v8z" fill="#4a4320"/></svg>',
   clock: '<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="14" fill="#e9ebf0" stroke="#606775" stroke-width="3"/><path d="M20 12v9l6 4" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 21l-5 6" stroke="#e33" stroke-width="1.6"/></svg>',
-  start: '<svg viewBox="0 0 40 40"><g fill="#3aa0ff"><rect x="7" y="7" width="12" height="12" rx="1.5"/><rect x="21" y="7" width="12" height="12" rx="1.5" fill="#56b4ff"/><rect x="7" y="21" width="12" height="12" rx="1.5" fill="#2a8af0"/><rect x="21" y="21" width="12" height="12" rx="1.5"/></g></svg>',
+  start: '<svg viewBox="0 0 40 40"><rect x="7" y="7" width="12" height="12" rx="1.5" fill="#3aa0ff"/><rect x="21" y="7" width="12" height="12" rx="1.5" fill="#56b4ff"/><rect x="7" y="21" width="12" height="12" rx="1.5" fill="#2a8af0"/><rect x="21" y="21" width="12" height="12" rx="1.5" fill="#3aa0ff"/></svg>',
   edge: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#1a8ad8"/><path d="M8 22c2-9 13-12 20-7 3 2 3 7-2 7h-9c0 5 6 8 14 5-3 5-9 7-14 5-5-2-9-6-9-10z" fill="#4fd38a"/></svg>'
 };
+const APPNAME = { calc: "Calculator", notepad: "Notepad", paint: "Paint", snip: "Snipping Tool", terminal: "Terminal", folder: "File Explorer", settings: "Settings", sticky: "Sticky Notes", clock: "Clock", edge: "Edge" };
 
-/* ---------------- the sky ---------------- */
+/* ---------------- the sky, painted from the scroll ---------------- */
 const STOPS = [["#2a2f6e", "#6d4a92", "#f08f7e"], ["#1d2160", "#4b3683", "#c8657f"], ["#12164a", "#2b2568", "#7a4683"], ["#080b26", "#141640", "#33285c"]];
 const hex2 = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
 function mix(a, b, t) { const x = hex2(a), y = hex2(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
-function skyFor(i, n) {
-  const p = i / (n - 1) * (STOPS.length - 1), k = Math.min(Math.floor(p), STOPS.length - 2), t = p - k;
+function skyAt(p) {
+  const q = clamp(p, 0, 1) * (STOPS.length - 1), k = Math.min(Math.floor(q), STOPS.length - 2), t = q - k;
   return STOPS[k].map((c, j) => mix(c, STOPS[k + 1][j], t));
 }
 (function stars() {
@@ -51,819 +59,872 @@ function skyFor(i, n) {
   host.innerHTML = h;
 })();
 const root = document.documentElement;
-function paintSky(i, n) {
-  const c = skyFor(i, n);
+let skyQueued = false;
+function paintSky() {
+  skyQueued = false;
+  const max = Math.max(1, root.scrollHeight - innerHeight), p = clamp(scrollY / max, 0, 1), c = skyAt(p);
   root.style.setProperty("--s1", c[0]); root.style.setProperty("--s2", c[1]); root.style.setProperty("--s3", c[2]);
-  root.style.setProperty("--stars", (i / (n - 1)).toFixed(2));
-  root.style.setProperty("--set", Math.round(i / (n - 1) * 58));
-  const m = 17 * 60 + 40 + i * 15;
-  $(".bar-clock b").textContent = Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
+  root.style.setProperty("--stars", p.toFixed(3));
+  root.style.setProperty("--set", (p * 58).toFixed(2));
 }
+addEventListener("scroll", () => { if (!skyQueued) { skyQueued = true; requestAnimationFrame(paintSky); } }, { passive: true });
+addEventListener("resize", paintSky);
+paintSky();
 
-/* ---------------- chapters ---------------- */
-const secs = $$(".ch"), N = secs.length, ids = secs.map(s => s.dataset.id);
-const ICONS = { shake: "shake", clipboard: "copy", files: "files", actions: "apps", emoji: "emoji", translate: "translate", layout: "keyboard", ring: "ring", controls: "sliders", phone: "phone", taskbar: "taskbar", yours: "edit", private: "shield", get: "down" };
-const barList = $(".bar-ch"), barNow = $(".bar-now");
-if (!matchMedia("(max-width:860px)").matches) barNow.tabIndex = -1;
-barList.innerHTML = secs.map((s, i) => '<li><a href="#' + s.dataset.id + '" data-go="' + i + '">' + ico(ICONS[s.dataset.id] || "apps") + "<span>" + esc(s.dataset.name) + "</span></a></li>").join("");
-const barLinks = $$("a", barList);
-let cur = -1, booted = {}, onLeave = {}, onEnter = {};
-secs.forEach(s => { const h = $("h1,h2", s); if (h) h.tabIndex = -1; });
-
-function go(i, how) {
-  how = how || {};
-  i = clamp(i, 0, N - 1);
-  if (i === cur) return;
-  const back = i < cur, old = secs[cur], nu = secs[i], prevId = cur >= 0 ? ids[cur] : null;
-  if (old) {
-    old.classList.remove("on", "in", "back"); old.inert = true;
-    if (!reduce && !how.instant) { old.classList.add("out"); if (back) old.classList.add("back"); setTimeout(() => old.classList.remove("out", "back"), 320); }
-    if (onLeave[prevId]) onLeave[prevId]();
-  }
-  cur = i;
-  nu.inert = false; nu.scrollTop = 0;
-  nu.classList.add("on"); nu.classList.toggle("back", back);
-  if (!how.instant && !reduce) nu.classList.add("in");
-  barLinks.forEach((a, j) => { if (j === i) { a.setAttribute("aria-current", "step"); a.classList.add("seen"); } else a.removeAttribute("aria-current"); });
-  $(".bar-n").textContent = String(i + 1).padStart(2, "0") + " / " + N;
-  $(".bar-t").textContent = nu.dataset.name;
-  $("[data-prev]", $(".bar")).disabled = i === 0;
-  $("[data-next]", $(".bar")).disabled = i === N - 1;
-  paintSky(i, N);
-  const id = ids[i];
-  if (!booted[id] && DEMO[id]) { booted[id] = true; try { DEMO[id](nu); } catch (e) { console.error(e); } }
-  if (onEnter[id]) onEnter[id]();
-  const hash = "#" + id;
-  if (how.push && location.hash !== hash) history.pushState({ i: i }, "", hash);
-  else if (!how.keep) history.replaceState({ i: i }, "", hash);
-  if (how.focus) { const h = $("h1,h2", nu); if (h) h.focus({ preventScroll: true }); }
-  closeMenu();
+/* ---------------- sections, the dots, the keys ---------------- */
+const secs = $$(".sec"), dotsOl = $(".dots ol");
+dotsOl.innerHTML = secs.map((s, i) => '<li><a href="#' + s.id + '" data-i="' + i + '"><span>' + esc(s.dataset.name) + "</span><i></i></a></li>").join("");
+const dots = $$("a", dotsOl);
+let activeId = null;
+const enter = {}, leave = {};
+function setActive(id) {
+  if (id === activeId) return;
+  const old = activeId; activeId = id;
+  dots.forEach(a => { if (a.hash === "#" + id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  if (old && leave[old]) leave[old]();
+  if (enter[id]) enter[id]();
 }
-function idxFromHash() {
-  let h = decodeURIComponent(location.hash.replace(/^#/, "")).replace(/^ch-/, "");
-  if (h === "trailer") h = "get";
-  if (!h) return 0;
-  const k = ids.indexOf(h); return k < 0 ? (cur < 0 ? 0 : cur) : k;
+const io = new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) setActive(e.target.id); });
+}, { rootMargin: "-45% 0px -50% 0px" });
+secs.forEach(s => io.observe(s));
+function goTo(i) {
+  i = clamp(i, 0, secs.length - 1);
+  secs[i].scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  history.replaceState(null, "", "#" + secs[i].id);
 }
-secs.forEach(s => { s.inert = true; s.removeAttribute("id"); s.dataset.anchor = "ch-" + s.dataset.id; });
-
-document.addEventListener("click", e => {
-  const g = e.target.closest("[data-go]");
-  if (g) { e.preventDefault(); go(+g.dataset.go, { push: true, focus: !g.classList.contains("brand") }); return; }
-  if (e.target.closest("[data-next]")) { go(cur + 1, { push: true, focus: true }); return; }
-  if (e.target.closest("[data-prev]")) { go(cur - 1, { push: true, focus: true }); return; }
-});
-window.addEventListener("popstate", () => go(idxFromHash(), { keep: true }));
-window.addEventListener("hashchange", () => { const k = idxFromHash(); if (k !== cur) go(k, { keep: true }); });
-
-function closeMenu() { barList.classList.remove("menu"); barNow.setAttribute("aria-expanded", "false"); }
-barNow.addEventListener("click", () => { if (!matchMedia("(max-width:860px)").matches) return; const on = barList.classList.toggle("menu"); barNow.setAttribute("aria-expanded", on ? "true" : "false"); if (on) barLinks[cur].focus(); });
-document.addEventListener("pointerdown", e => { if (barList.classList.contains("menu") && !e.target.closest(".bar")) closeMenu(); });
-
-const typing = t => t && (t.closest("input,textarea,select,video,[contenteditable],[role=slider],.ring,[data-nokeys]"));
+dotsOl.addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); goTo(+a.dataset.i); const h = $("h1,h2", secs[+a.dataset.i]); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+const typing = t => t && t.closest && t.closest("input,textarea,select,video,[contenteditable],[role=slider],[data-nokeys]");
 document.addEventListener("keydown", e => {
-  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-  if ($("#tip").open) return;
-  if (e.key === "Escape" && barList.classList.contains("menu")) { closeMenu(); barNow.focus(); return; }
-  if (typing(e.target)) return;
-  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(cur + 1, { push: true, focus: true }); }
-  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1, { push: true, focus: true }); }
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (document.querySelector("dialog[open]") || typing(e.target)) return;
+  const k = e.key; if (["ArrowDown", "PageDown", "ArrowUp", "PageUp"].indexOf(k) < 0) return;
+  const cur = Math.max(0, secs.findIndex(s => s.id === activeId)), s = secs[cur], r = s.getBoundingClientRect();
+  if (r.height > innerHeight + 4) return; // a tall section scrolls normally
+  e.preventDefault();
+  goTo(cur + (k === "ArrowDown" || k === "PageDown" ? 1 : -1));
 });
-// swipe between chapters (not on things you drag)
-(function () {
-  let sx = 0, sy = 0, st = 0, ok = false;
-  const main = $("#stage");
-  main.addEventListener("touchstart", e => {
-    const t = e.target;
-    ok = e.touches.length === 1 && !t.closest("input,textarea,.slider,.play-ring,.thumb,.play-yours .cell,.es-text,.tb-wrap,.play-shake .live-pop,.kbd,video,[data-noswipe]");
-    if (ok) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }
-  }, { passive: true });
-  main.addEventListener("touchend", e => {
-    if (!ok) return; ok = false;
-    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Date.now() - st < 700 && Math.abs(dx) > 60 && Math.abs(dy) < 50) go(cur + (dx < 0 ? 1 : -1), { push: true });
-  }, { passive: true });
+
+/* ---------------- hints: one step at a time, ticked off as you go ---------------- */
+const live = $("#live");
+function Hints(id, stage) {
+  const box = $('[data-hints="' + id + '"]'), items = $$("li", box), n = $(".hints-n", box), done = {};
+  let items0 = items.slice();
+  if (touchy) items0 = items.filter(li => { if (li.hasAttribute("data-mouse-only")) { li.remove(); return false; } if (li.dataset.touch) li.textContent = li.dataset.touch; return true; });
+  items.length = 0; items0.forEach(li => items.push(li));
+  const coach = frag('<div class="coach" aria-hidden="true">' + ico("hand") + "<span></span></div>");
+  stage.appendChild(coach);
+  let okT = 0;
+  function draw(justKey) {
+    const now = items.find(li => !done[li.dataset.step]);
+    let seenNow = false, nextSet = false;
+    items.forEach(li => {
+      const k = li.dataset.step;
+      li.classList.remove("now", "later", "next", "just");
+      if (done[k]) { li.classList.add("done"); if (k === justKey) li.classList.add("just"); return; }
+      li.classList.remove("done");
+      if (li === now) { li.classList.add("now"); seenNow = true; }
+      else { li.classList.add("later"); if (seenNow && !nextSet) { li.classList.add("next"); nextSet = true; } }
+    });
+    const count = items.filter(li => done[li.dataset.step]).length;
+    n.textContent = count + " / " + items.length;
+    box.classList.toggle("all", !now);
+    return now;
+  }
+  function coachSay(text, ok) {
+    coach.classList.add("swap");
+    setTimeout(() => {
+      $("span", coach).textContent = text; coach.classList.toggle("ok", !!ok);
+      $("use", coach).setAttribute("href", ok ? "#i-check" : "#i-hand");
+      coach.classList.remove("swap", "gone");
+    }, reduce ? 0 : 160);
+  }
+  const first = draw(); coachSay(first ? first.textContent : "");
+  return {
+    done(k) {
+      if (done[k] || !items.some(li => li.dataset.step === k)) return;
+      done[k] = true;
+      const now = draw(k), li = items.find(x => x.dataset.step === k);
+      const cheers = ["Nice.", "That's it.", "Yes!", "Good.", "Lovely."];
+      coachSay(cheers[Object.keys(done).length % cheers.length], true);
+      clearTimeout(okT);
+      okT = setTimeout(() => { if (now) coachSay(now.textContent); else { coachSay("You've got it. Keep playing.", true); okT = setTimeout(() => coach.classList.add("gone"), 2600); } }, 1300);
+      if (activeId === id) live.textContent = "Done: " + li.textContent + (now ? " Next: " + now.textContent : " All done here.");
+    },
+    is: k => !!done[k]
+  };
+}
+
+/* ---------------- shared bits ---------------- */
+const cell = (label, inner, cls, attrs) => '<div class="cell ' + (cls || "") + '"' + (attrs || "") + '><div class="blk">' + inner + '</div><div class="lbl">' + label + "</div></div>";
+const THUMBS = [["th-aurora", "aurora.jpg"], ["th-nebula", "nebula.png"], ["th-desert", "dunes.jpg"], ["th-pastel", "gradient.png"], ["th-sea", "sea.jpg"], ["th-stripes", "palette.png"]];
+const EMOJI = [
+  ["😂", "laugh joy funny lol", "צחוק"], ["❤️", "heart love red", "לב אהבה"], ["👍", "thumbs up like yes ok", "לייק כן"], ["🙏", "pray please thanks", "תודה בבקשה"],
+  ["😊", "smile happy blush", "חיוך שמח"], ["🔥", "fire hot lit", "אש"], ["😭", "cry sad tears", "בכי עצוב"], ["✨", "sparkles magic", "נצנצים"],
+  ["🎉", "party celebrate tada", "מסיבה חגיגה"], ["👏", "clap applause bravo", "כפיים"], ["☕", "coffee tea cup morning", "קפה תה"], ["🌅", "sunset sunrise dusk", "שקיעה"],
+  ["🌙", "moon night", "ירח לילה"], ["🪐", "planet space", "כוכב לכת"], ["👋", "wave hi hello bye", "שלום היי"], ["🍕", "pizza food", "פיצה אוכל"],
+  ["🚀", "rocket launch fast", "טיל"], ["💡", "idea light bulb", "רעיון"], ["✅", "check done yes", "וי בוצע"], ["👀", "eyes look see", "עיניים"]
+];
+const SYMBOLS = ["→", "←", "✓", "•", "…", "—", "°", "×", "€", "₪", "♥", "★", "☆", "©"];
+
+// A notepad window: a real text box, with a layer behind it that can glow a range of text.
+function Notepad(title, text, cls) {
+  const el = frag('<div class="win np ' + (cls || "") + '"><div class="win-bar">' + APP.notepad + "<span>" + esc(title) + '</span><span class="wb"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span></div>' +
+    '<div class="np-body"><div class="np-hl" aria-hidden="true"></div><textarea spellcheck="false" aria-label="' + esc(title) + '"></textarea></div></div>');
+  const ta = $("textarea", el), hl = $(".np-hl", el);
+  ta.value = text;
+  let sel = { s: text.length, e: text.length }, mark = null, markT = 0, keep = false;
+  const remember = () => { sel = { s: ta.selectionStart, e: ta.selectionEnd }; if (keep && document.activeElement === ta) { keep = false; mark = null; sync(); } };
+  ["select", "keyup", "mouseup", "input", "focus", "blur"].forEach(ev => ta.addEventListener(ev, remember));
+  document.addEventListener("selectionchange", () => { if (document.activeElement === ta) remember(); });
+  const body = $(".np-body", el); let minH = 0;
+  function fit() { // grow with the text (up to a point), so a swipe over it scrolls the page, not the note
+    if (!el.isConnected) return;
+    if (!minH) minH = body.offsetHeight;
+    body.style.height = minH + "px";
+    if (ta.scrollHeight > ta.clientHeight + 1) body.style.height = Math.min(ta.scrollHeight + 2, 360) + "px";
+  }
+  function sync() {
+    fit();
+    const v = ta.value;
+    hl.innerHTML = mark ? esc(v.slice(0, mark[0])) + (keep ? '<mark class="keep">' : "<mark>") + esc(v.slice(mark[0], mark[1])) + "</mark>" + esc(v.slice(mark[1])) + "\n" : esc(v) + "\n";
+    hl.scrollTop = ta.scrollTop;
+  }
+  ta.addEventListener("scroll", () => { hl.scrollTop = ta.scrollTop; });
+  ta.addEventListener("input", () => { mark = null; sync(); });
+  function glow(s, e) { keep = false; mark = [s, e]; sync(); clearTimeout(markT); markT = setTimeout(() => { mark = null; sync(); }, 1900); }
+  function put(s, e, t) {
+    const v = ta.value; ta.value = v.slice(0, s) + t + v.slice(e);
+    const c = s + t.length; sel = { s: c, e: c };
+    ta.setSelectionRange(c, c); glow(s, c);
+    // keep the new text in view
+    const lines = ta.value.slice(0, c).split("\n").length;
+    const lh = parseFloat(getComputedStyle(ta).lineHeight) || 23;
+    if (lines * lh > ta.scrollTop + ta.clientHeight - 10) ta.scrollTop = lines * lh - ta.clientHeight + 30;
+    hl.scrollTop = ta.scrollTop;
+  }
+  sync();
+  requestAnimationFrame(sync); addEventListener("resize", () => { minH = 0; body.style.height = ""; sync(); });
+  return {
+    el: el, ta: ta,
+    sel: () => ({ s: sel.s, e: sel.e, text: ta.value.slice(sel.s, sel.e) }),
+    insert(t) { put(sel.s, sel.e, t); },
+    replace(s, e, t) { put(s, e, t); },
+    select(s, e) { ta.focus({ preventScroll: true }); ta.setSelectionRange(s, e); sel = { s: s, e: e }; },
+    snap: () => ({ v: ta.value, s: sel.s, e: sel.e }),
+    restore(sn) { ta.value = sn.v; sel = { s: sn.s, e: sn.e }; ta.setSelectionRange(sn.s, sn.e); mark = null; keep = false; sync(); },
+    preselect(s, e) { ta.setSelectionRange(s, e); sel = { s: s, e: e }; keep = true; mark = [s, e]; clearTimeout(markT); sync(); }, // shown as selected without taking the focus
+    glow: glow
+  };
+}
+
+// a small app window on a desk
+function openApp(desk, k, at) {
+  $$(".appwin", desk).slice(0, -1).forEach(w => w.remove());
+  const body = k === "calc" ? '<div style="font:300 40px/1 var(--ui);align-self:end;justify-self:end;padding:0 16px 10px">0</div>' : APP[k];
+  const w = frag('<div class="win appwin opening"><div class="win-bar">' + APP[k] + "<span>" + APPNAME[k] + '</span><span class="wb"><button type="button" aria-label="Close ' + APPNAME[k] + '">&#10005;</button></span></div><div class="aw-body">' + body + "</div></div>");
+  const r = desk.getBoundingClientRect();
+  w.style.left = clamp((at ? at[0] : r.width * .55) - 115, 10, r.width - 240) + "px";
+  w.style.top = clamp((at ? at[1] : r.height * .2) - 20, 10, r.height - 220) + "px";
+  $("button", w).onclick = () => w.remove();
+  desk.appendChild(w);
+  return w;
+}
+
+// The same Pairo list on the phone, the PC's Pairo block and the taskbar's Pairo button
+const PAIRO = { items: [], subs: [] };
+PAIRO.emit = (it) => PAIRO.subs.forEach(f => f(it));
+PAIRO.add = (it) => { it.id = Math.random().toString(36).slice(2); it.at = it.at || new Date(); PAIRO.items.unshift(it); PAIRO.emit(it); return it; };
+(function seed() {
+  const y = new Date(Date.now() - 864e5); y.setHours(19, 12);
+  const t = new Date(); t.setMinutes(t.getMinutes() - 25);
+  PAIRO.items = [
+    { id: "a", kind: "text", t: "Gate B14, boarding at 18:40", from: "phone", at: t, pin: false },
+    { id: "b", kind: "text", t: "Parking: level 3, row F", from: "phone", at: y, pin: false }
+  ];
 })();
 
-/* ---------------- shared bits of the popup ---------------- */
-const cell = (label, inner, cls, blkCls) => '<div class="cell ' + (cls || "") + '"><div class="blk ' + (blkCls || "") + '">' + inner + '</div><div class="lbl">' + label + "</div></div>";
-const appsRow = keys => '<div class="apps">' + keys.map(k => '<button type="button" class="app" data-app="' + k + '" aria-label="' + k + '">' + APP[k] + "</button>").join("") + "</div>";
-const THUMBS = [["th-aurora", "aurora.jpg"], ["th-nebula", "nebula.png"], ["th-desert", "dunes.jpg"], ["th-pastel", "gradient.png"], ["th-sea", "sea.jpg"], ["th-stripes", "palette.png"]];
-const thumbs = () => '<div class="thumbs">' + THUMBS.map((t, i) => '<button type="button" class="thumb ' + t[0] + '" data-i="' + i + '" aria-label="' + t[1] + '"></button>').join("") + "</div>";
+/* ================= 1. The wiggle menu ================= */
+(function wiggle() {
+  const stage = $('[data-stage="wiggle"]');
+  const desk = frag('<div class="desk"></div>');
+  stage.prepend(desk);
+  const hints = Hints("wiggle", desk);
+  const NOTE = "Thursday\n- call the printer about the posters\n- bring the hard drive\n\nLucía wrote: ¿Nos vemos el jueves a las diez? Llevo los archivos finales.\n\nMy reply: ";
+  const note = Notepad("Notes.txt - Notepad", NOTE);
+  note.el.style.left = "4%"; note.el.style.top = "9%"; note.el.style.width = "min(380px,46%)";
+  desk.appendChild(note.el);
+  const SENT = [
+    { es: "¿Nos vemos el jueves a las diez?", en: "Shall we meet on Thursday at ten?", he: "נתראה ביום חמישי בעשר?", de: "Sehen wir uns am Donnerstag um zehn?" },
+    { es: "Llevo los archivos finales.", en: "I'll bring the final files.", he: "אני אביא את הקבצים הסופיים.", de: "Ich bringe die finalen Dateien mit." },
+    { en: "call the printer about the posters", es: "llamar a la imprenta por los pósters", he: "להתקשר לבית הדפוס בעניין הפוסטרים", de: "die Druckerei wegen der Poster anrufen" },
+    { en: "bring the hard drive", es: "traer el disco duro", he: "להביא את הדיסק הקשיח", de: "die Festplatte mitbringen" }
+  ];
+  const LANG = { en: "English", es: "Spanish", he: "Hebrew", de: "German" };
+  const cursor = frag('<svg class="cursor-g" viewBox="0 0 24 34" aria-hidden="true"><path d="M2 2l19 18.5-8.4 1 4.8 9.6-3.6 1.7-4.6-9.7L2 28.5z"/></svg>');
+  const meter = frag('<div class="meter idle" aria-hidden="true"><svg viewBox="0 0 200 30"><path class="meter-bg" d="M4 15c12-12 20 12 32 0s20 12 32 0 20 12 32 0 20 12 32 0 20 12 32 0 20 12 28 0"/><path class="meter-fg" d="M4 15c12-12 20 12 32 0s20 12 32 0 20 12 32 0 20 12 32 0 20 12 32 0 20 12 28 0"/></svg></div>');
+  const tag = frag('<div class="dtag" style="right:8%;top:30%">shake it anywhere<br>over here</div>');
+  const alt = frag('<button type="button" class="alt-btn">' + ico(touchy ? "hand" : "shake") + (touchy ? "Tap to shake" : "Open it without shaking") + "</button>");
+  desk.append(cursor, meter, tag, alt);
+  const mfg = $(".meter-fg", meter), mlen = 260; mfg.style.strokeDasharray = mlen; mfg.style.strokeDashoffset = mlen;
+  const setMeter = p => { mfg.style.strokeDashoffset = mlen * (1 - clamp(p, 0, 1)); };
 
-function clipList(host, clips, opts) {
-  opts = opts || {};
-  function draw(freshIdx) {
-    const list = clips.slice().sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0));
-    host.innerHTML = list.slice(0, opts.max || 4).map(c => '<div class="pill' + (c.pin ? " pinned" : "") + (c === freshIdx ? " fresh" : "") + '" role="button" tabindex="0" data-k="' + clips.indexOf(c) + '">' +
-      (/^https?:/.test(c.t) ? ico("link") : "") + '<span class="t">' + esc(c.t) + "</span>" +
-      (opts.phone ? '<button type="button" class="pinb" data-phone aria-label="Send to phone">' + ico("phone") + "</button>" : '<button type="button" class="pinb" data-pin aria-label="' + (c.pin ? "Unpin" : "Pin") + '">' + ico("pin") + "</button>") + "</div>").join("") || '<div class="empty">Nothing yet</div>';
+  const clips = [{ t: "Thanks! I'll send the final files tonight." }, { t: "https://example.com/q4-launch" }, { t: "Meeting moved to Thursday, 10:00" }];
+  const files = THUMBS.slice();
+  let pop = null, entered = false, px = 0, py = 0, cool = 0, lastX = null, dir = 0, travel = 0, flips = [], decay = 0, fromBtn = false, darkOn = false;
+
+  function trFind(s, e) { // the known sentences that overlap the selection
+    const v = note.ta.value, out = [];
+    SENT.forEach(o => Object.keys(LANG).forEach(l => { const t = o[l]; if (!t) return; const i = v.indexOf(t); if (i >= 0 && i < e && i + t.length > s && s !== e) out.push({ o: o, l: l, i: i, j: i + t.length }); }));
+    return out.sort((a, b) => a.i - b.i);
   }
-  host.addEventListener("click", e => {
-    const p = e.target.closest(".pill"); if (!p) return;
-    const c = clips[+p.dataset.k];
-    if (e.target.closest("[data-pin]")) { c.pin = !c.pin; draw(); return; }
-    if (e.target.closest("[data-phone]")) { opts.onPhone && opts.onPhone(c, p); return; }
-    opts.onPick && opts.onPick(c, p);
-  });
-  host.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("pill")) { e.preventDefault(); e.target.click(); } });
-  draw();
-  return { add(t) { let c = clips.find(x => x.t === t); if (c) clips.splice(clips.indexOf(c), 1); else c = { t: t }; clips.unshift(c); draw(c); }, draw: draw };
-}
-
-function makeSlider(el, v, onChange, opts) {
-  opts = opts || {};
-  el.setAttribute("role", "slider"); el.tabIndex = 0; el.setAttribute("aria-valuemin", "0"); el.setAttribute("aria-valuemax", "100");
-  let lastSnap = -1;
-  function set(nv, drag) {
-    nv = clamp(Math.round(nv), 0, 100);
-    if (drag) { const s = [0, 50, 100].find(p => Math.abs(nv - p) <= 3); if (s !== undefined) { if (lastSnap !== s) { el.classList.remove("snap"); void el.offsetWidth; el.classList.add("snap"); } nv = s; lastSnap = s; } else lastSnap = -1; }
-    v = nv; el.style.setProperty("--v", "calc(" + v + "% )");
-    $(".fill", el).style.width = "calc(50px + (100% - 50px) * " + (v / 100) + ")";
-    el.setAttribute("aria-valuenow", v); el.setAttribute("aria-valuetext", v + "%");
-    onChange(v);
+  function clipHTML(c) {
+    const isUrl = /^https?:/.test(c.t), isCol = /^#[0-9a-f]{6}$/i.test(c.t);
+    return '<button type="button" class="pill' + (c.fresh ? " fresh" : "") + '" data-clip="' + esc(c.t) + '">' + (isUrl ? ico("link") : isCol ? '<i class="sw" style="background:' + c.t + '"></i>' : "") + '<span class="t">' + esc(c.t.replace(/^https?:\/\//, "")) + "</span>" + (isUrl ? '<span class="pb" aria-hidden="true">' + ico("open") + "</span>" : "") + "</button>";
   }
-  function fromX(x) { const r = el.getBoundingClientRect(); return (x - r.left - 25) / (r.width - 50) * 100; }
-  el.addEventListener("pointerdown", e => {
-    if (e.button !== 0 || (opts.ignore && e.target.closest(opts.ignore))) return;
-    el.setPointerCapture(e.pointerId); set(fromX(e.clientX), true);
-    const mv = ev => set(fromX(ev.clientX), true), up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
-    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
-  });
-  el.addEventListener("keydown", e => {
-    const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 10, PageDown: -10 }[e.key];
-    if (d) { e.preventDefault(); set(v + d); } else if (e.key === "Home") { e.preventDefault(); set(0); } else if (e.key === "End") { e.preventDefault(); set(100); }
-  });
-  el.addEventListener("wheel", e => { e.preventDefault(); set(v + (e.deltaY < 0 ? 2 : -2)); }, { passive: false });
-  set(v);
-  return { set: set, get: () => v };
-}
-
-// sound block: slider + output list + mute on the speaker
-function soundBlock(host) {
-  const el = $(".slider.vol", host); let muted = false, before = 60, timer = 0, list = null;
-  const lvl = v => $("use", $(".ico", el)).setAttribute("href", v === 0 ? "#i-vol0" : v < 45 ? "#i-vol1" : "#i-speaker");
-  const s = makeSlider(el, 60, v => { lvl(v); if (v > 0) muted = false; }, { ignore: ".ico" });
-  $(".ico", el).addEventListener("pointerdown", e => { e.stopPropagation(); if (!muted) { before = s.get() || 60; s.set(0); muted = true; } else { s.set(before); muted = false; } });
-  el.setAttribute("aria-label", "Sound");
-  const OUT = [["Speakers", "speaker"], ["Headphones", "headphones"], ["Monitor", "monitor"]]; let on = 0;
-  function show() {
-    if (list) return;
-    list = frag('<div class="outs" role="radiogroup" aria-label="Sound output"><h4>SOUND OUTPUT</h4>' + OUT.map((o, i) => '<button type="button" role="radio" aria-checked="' + (i === on) + '" data-o="' + i + '">' + ico(o[1]) + o[0] + ico("check", "ok") + "</button>").join("") + "</div>");
-    const b = el.closest(".blk"); b.appendChild(list); list.style.left = "8px"; list.style.top = "calc(100% + 6px)";
-    list.addEventListener("click", e => { const k = e.target.closest("[data-o]"); if (!k) return; on = +k.dataset.o; $$("[data-o]", list).forEach(x => x.setAttribute("aria-checked", x === k)); setTimeout(hide, 260); });
+  function build() {
+    const sel = note.sel(), found = trFind(sel.s, sel.e);
+    const src = found.length ? found[0].l : null;
+    const to = src === "en" ? "es" : "en";
+    const trSrc = found.length ? found.map(f => f.o[f.l]).join(" ") : "";
+    const opts = Object.keys(LANG).filter(l => l !== src).map(l => '<option value="' + l + '"' + (l === to ? " selected" : "") + ">" + LANG[l] + "</option>").join("");
+    const tr = '<div class="tr"><div class="tr-col"><div class="tr-h">' + (src ? LANG[src] : "Detect") + '</div><div class="tr-txt' + (src ? "" : " wait") + '">' + (src ? esc(trSrc) : "Select text in the note, then shake.") + "</div></div>" +
+      '<div class="tr-mid"><span class="swap">' + ico("swap") + '</span><i></i></div><div class="tr-col"><div class="tr-h"><select aria-label="Translate to">' + opts + '</select></div><div class="tr-txt out" aria-live="polite"></div></div></div>' +
+      '<div class="tr-foot"><button type="button" class="btn-small" data-replace' + (src ? "" : " disabled") + ">Replace</button></div>" + '<span class="corner" style="right:-6px">' + ico("history") + "</span>";
+    const emo = '<div class="emo-grid"><button type="button" class="emo tool" data-esearch aria-label="Search emoji">' + ico("search") + '</button><button type="button" class="emo tool" data-esym aria-pressed="false" aria-label="Symbols">' + ico("omega") + "</button>" +
+      '<span class="emo-items" style="display:contents"></span></div>';
+    const acts = [["snip", "crop", "Snip"], ["dark", "moon", "Dark mode"], ["colour", "palette", "Pick colour"]];
+    const html = '<div class="live-pop" role="dialog" aria-label="Dusk popup"><div class="pop">' +
+      cell("Text", '<div class="clips">' + clips.slice(0, 3).map(clipHTML).join("") + '</div><span class="corner" style="right:34px">' + ico("trash") + '</span><span class="corner" style="right:2px">' + ico("pin") + "</span>") +
+      cell("Files &amp; images", '<div class="thumbs">' + files.slice(0, 6).map((f, i) => '<button type="button" class="thumb ' + f[0] + '" data-f="' + i + '" aria-label="' + f[1] + '"></button>').join("") + '</div><span class="corner" style="right:2px">' + ico("trash") + "</span>") +
+      cell("Apps", '<div class="apps">' + ["calc", "notepad", "paint", "snip", "terminal"].map(k => '<button type="button" class="app" data-app="' + k + '" aria-label="' + APPNAME[k] + '">' + APP[k] + "</button>").join("") + "</div>") +
+      '<div class="cell"><div class="acts">' + acts.map(a => '<button type="button" class="act" data-act="' + a[0] + '"' + (a[0] === "dark" ? ' aria-pressed="' + darkOn + '"' : "") + "><b>" + ico(a[1]) + "</b><span>" + a[2] + "</span></button>").join("") + "</div></div>" +
+      cell("Emoji", emo, "wide") + cell("Translate", tr, "wide") + "</div></div>";
+    const p = frag(html);
+    clips.forEach(c => { c.fresh = false; });
+    return { p: p, found: found };
   }
-  function hide() { if (list) { list.remove(); list = null; } }
-  const blk = el.closest(".blk");
-  blk.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") timer = setTimeout(show, 350); });
-  blk.addEventListener("pointerleave", () => { clearTimeout(timer); setTimeout(() => { if (list && !list.matches(":hover")) hide(); }, 120); });
-  el.addEventListener("keydown", e => { if (e.key === "Enter") show(); if (e.key === "Escape") hide(); });
-  return s;
-}
-
-const TRACKS = [
-  { t: "Night Drive", a: "The Paper Moons", c: "th-aurora", len: 214 },
-  { t: "Blue Hour", a: "Lina Ostrova", c: "th-sea", len: 187 },
-  { t: "Orange, Then Pink", a: "Harbour Lights", c: "th-desert", len: 242 }
-];
-function musicBlock(host) {
-  let k = 0, playing = true, pos = 41, timer = 0;
-  const cov = $(".cover", host), tt = $(".m-t b", host), ta = $(".m-t span", host), pp = $(".pp", host), bar = $(".m-prog i", host);
-  function draw() { const t = TRACKS[k]; cov.className = "cover " + t.c; tt.textContent = t.t; ta.textContent = t.a + " · Media Player"; pp.innerHTML = ico(playing ? "pause" : "play"); pp.setAttribute("aria-label", playing ? "Pause" : "Play"); bar.style.width = (pos / t.len * 100) + "%"; }
-  function tick() { if (!playing) return; pos++; if (pos >= TRACKS[k].len) { k = (k + 1) % TRACKS.length; pos = 0; } draw(); }
-  clearInterval(timer); timer = setInterval(tick, 1000);
-  $("[data-m=prev]", host).onclick = () => { k = (k + TRACKS.length - 1) % TRACKS.length; pos = 0; draw(); };
-  $("[data-m=next]", host).onclick = () => { k = (k + 1) % TRACKS.length; pos = 0; draw(); };
-  pp.onclick = () => { playing = !playing; draw(); };
-  draw();
-}
-const musicHTML = () => '<div class="music"><div class="cover"></div><div class="m-t"><b></b><span></span></div><div class="m-prog"><i></i></div><div class="m-ctl"><button type="button" data-m="prev" aria-label="Previous">' + ico("prev") + '</button><button type="button" class="pp"></button><button type="button" data-m="next" aria-label="Next">' + ico("next") + "</button></div></div>";
-const volHTML = () => '<div class="slider vol"><div class="fill"></div>' + ico("speaker") + "</div>";
-const briHTML = () => '<div class="slider bri" aria-label="Brightness"><div class="fill"></div>' + ico("sun") + "</div>";
-
-/* ---------------- emoji data ---------------- */
-const EMOJI = [
-  ["😂", "laugh joy funny lol tears", "צחוק מצחיק"], ["❤️", "heart love red", "לב אהבה"], ["👍", "thumbs up like yes ok good", "לייק אגודל כן", 1], ["🙏", "pray please thanks thank you", "תודה בבקשה", 1],
-  ["😊", "smile happy blush", "חיוך שמח"], ["🔥", "fire hot lit", "אש חם"], ["😭", "cry sad tears", "בכי עצוב"], ["✨", "sparkles magic", "נצנצים"],
-  ["🎉", "party celebrate tada", "מסיבה חגיגה"], ["👏", "clap applause bravo", "כפיים בראבו", 1], ["😍", "love eyes heart", "מאוהב"], ["🤔", "think hmm", "חושב"],
-  ["😎", "cool sunglasses", "מגניב"], ["👋", "wave hi hello bye", "שלום היי ביי", 1], ["💪", "strong muscle", "חזק כוח", 1], ["🙌", "hands yay", "הידד", 1],
-  ["☕", "coffee tea cup morning", "קפה תה בוקר"], ["🍕", "pizza food", "פיצה אוכל"], ["🌙", "moon night", "ירח לילה"], ["⭐", "star", "כוכב"],
-  ["🌅", "sunset sunrise dusk", "שקיעה זריחה"], ["🪐", "planet saturn space", "כוכב לכת חלל"], ["🎵", "music note song", "מוזיקה שיר"], ["✅", "check done yes", "סיום וי בוצע"],
-  ["👀", "eyes look see", "עיניים מסתכל"], ["💡", "idea light bulb", "רעיון נורה"], ["🚀", "rocket launch fast", "טיל שיגור"], ["🐱", "cat kitty", "חתול"],
-  ["🐶", "dog puppy", "כלב"], ["🌧️", "rain cloud", "גשם ענן"], ["☀️", "sun sunny", "שמש"], ["🎂", "cake birthday", "עוגה יום הולדת"],
-  ["💤", "sleep tired zzz", "שינה עייף"], ["🤝", "handshake deal", "עסקה לחיצת יד"], ["💯", "hundred perfect", "מאה מושלם"], ["🏁", "chequered flag finish", "דגל סיום"]
-];
-const SYMBOLS = ["→", "←", "↑", "↓", "✓", "✗", "•", "…", "—", "©", "®", "™", "°", "±", "×", "÷", "€", "₪", "£", "$", "♥", "★", "☆", "✦"];
-const TONES = ["", "🏻", "🏼", "🏽", "🏾", "🏿"];
-
-/* ---------------- the demos ---------------- */
-const DEMO = {};
-
-/* 1. Shake */
-DEMO.shake = function (sec) {
-  const zone = $(".play-shake", sec), meter = $(".meter-fg", sec), note = $(".note-shake span", sec);
-  if (matchMedia("(hover: none)").matches) note.textContent = "on a PC you'd shake the mouse here";
-  const len = meter.getTotalLength(); meter.style.setProperty("--len", len);
-  meter.style.strokeDasharray = len; meter.style.strokeDashoffset = len;
-  let lastX = null, dir = 0, travel = 0, flips = [], pop = null, entered = false, decay = 0;
-  const clips = [{ t: "Meeting moved to Thursday, 10:00" }, { t: "https://example.com/q4-launch" }, { t: "Thanks! I'll send the final files tonight." }];
-  function setMeter(p) { meter.style.strokeDashoffset = len * (1 - clamp(p, 0, 1)); }
-  function open(x, y) {
+  let emoQuery = "", emoSym = false;
+  function drawEmoji(p) {
+    const host = $(".emo-items", p), q = emoQuery.trim().toLowerCase();
+    let items = emoSym ? SYMBOLS.map(s => [s]) : EMOJI.filter(e => !q || e[1].indexOf(q) >= 0 || e[2].indexOf(q) >= 0);
+    host.innerHTML = (emoQuery !== null && $("[data-esearch]", p).classList.contains("on") ? '<label class="emo-q">' + ico("search") + '<input type="text" placeholder="Search" aria-label="Search emoji" spellcheck="false" value="' + esc(emoQuery) + '"></label>' : "") +
+      (items.length ? items.slice(0, $("[data-esearch]", p).classList.contains("on") ? 12 : 16).map(e => '<button type="button" class="emo" data-e="' + e[0] + '">' + e[0] + "</button>").join("") : '<span class="emo-none">Nothing for that</span>');
+  }
+  function place(p) {
+    const W = desk.clientWidth, H = desk.clientHeight;
+    p.style.visibility = "hidden"; p.style.animation = "none"; p.style.setProperty("--s", 1); desk.appendChild(p);
+    const w = p.offsetWidth, h = p.offsetHeight, s = Math.min(1, (W - 20) / w, (H - 20) / h);
+    const sw = w * s, sh = h * s;
+    let left = clamp(px - sw / 2, 10, W - sw - 10), top;
+    if (py + 16 + sh <= H - 10) top = py + 16; else if (py - 16 - sh >= 10) top = py - 16 - sh; else top = clamp(py - sh / 2, 10, H - sh - 10);
+    // scaled around the pointer: place it so the scaled box lands at (left, top)
+    const ex = (left - px * (1 - s)) / s, ey = (top - py * (1 - s)) / s;
+    p.style.left = ex + "px"; p.style.top = ey + "px"; p.style.setProperty("--s", s.toFixed(3));
+    p.style.setProperty("--ox", (px - ex) + "px"); p.style.setProperty("--oy", (py - ey) + "px");
+    // each block comes out of the pointer
+    const pr = p.getBoundingClientRect();
+    $$(".cell", p).forEach(c => { const r = c.getBoundingClientRect(); c.style.setProperty("--cx", ((pr.left + (px - left)) - (r.left + r.width / 2)) / s * .35 + "px"); c.style.setProperty("--cy", ((pr.top + (py - top)) - (r.top + r.height / 2)) / s * .35 + "px"); });
+    p.style.visibility = ""; p.style.animation = "";
+  }
+  function open(x, y, byBtn) {
     if (pop) return;
-    const r = sec.getBoundingClientRect();
-    pop = frag('<div class="live-pop" role="dialog" aria-label="Dusk popup"><div class="pop">' +
-      cell("Text", '<div class="clips"></div>', "", "") + cell("Files &amp; images", thumbs()) +
-      cell("Apps", appsRow(["calc", "notepad", "paint", "terminal"])) + cell("Sound", volHTML()) +
-      cell("Emoji", '<div class="emo-grid" style="grid-template-columns:repeat(8,1fr)">' + EMOJI.slice(0, 8).map(e => '<button type="button" class="emo">' + e[0] + "</button>").join("") + "</div>", "wide") +
-      "</div></div>");
-    sec.appendChild(pop);
-    clipList($(".clips", pop), clips, { max: 3, onPick: (c, p) => { const b = p.getBoundingClientRect(), sr = sec.getBoundingClientRect(); chipAt(sec, b.left - sr.left + b.width / 2, b.top - sr.top + sec.scrollTop, "Pasted where you were typing"); } });
-    soundBlock(pop);
-    $$(".emo", pop).forEach(b => b.onclick = () => { const q = b.getBoundingClientRect(), sr = sec.getBoundingClientRect(); chipAt(sec, q.left - sr.left + q.width / 2, q.top - sr.top + sec.scrollTop, b.textContent + " pasted"); });
-    const w = pop.offsetWidth, h = pop.offsetHeight;
-    const lx = clamp(x - r.left - w / 2, 8, sec.clientWidth - w - 8), ly = clamp(y - r.top + 14 + sec.scrollTop, 8 + sec.scrollTop, sec.scrollTop + sec.clientHeight - h - 8);
-    pop.style.left = lx + "px"; pop.style.top = ly + "px";
-    pop.style.setProperty("--ox", (x - r.left - lx) + "px"); pop.style.setProperty("--oy", (y - r.top + sec.scrollTop - ly) + "px");
-    zone.classList.add("opened"); entered = false;
-    note.textContent = "that's it. move away and it closes";
+    px = x; py = y; fromBtn = !!byBtn;
+    const b = build(); pop = b.p; entered = !!byBtn;
+    place(pop);
+    drawEmoji(pop);
+    if (b.found.length) translate();
+    stage.classList.add("tried"); tag.style.opacity = 0; setMeter(0);
+    hints.done("open");
+    if (byBtn) { const f = $(".pill", pop); if (f) f.focus({ preventScroll: true }); }
+    wire(pop);
   }
-  function close() {
-    if (!pop) return; const p = pop; pop = null; flips = []; setMeter(0);
-    $$(".outs", p).forEach(o => o.remove());
+  function translate() {
+    const sel = note.sel(), found = trFind(sel.s, sel.e), out = $(".out", pop), to = $("select", pop).value;
+    if (!found.length) return;
+    out.textContent = found.map(f => f.o[to] || f.o.en).join(" ");
+    out.dir = to === "he" ? "rtl" : "ltr"; out.lang = to;
+    out.classList.remove("new"); void out.offsetWidth; out.classList.add("new");
+  }
+  function close(how) {
+    if (!pop) return;
+    const p = pop; pop = null; cool = Date.now() + 500; flips = []; setMeter(0);
+    $$(".preview", desk).forEach(x => x.remove());
+    if (how && how.at) { // shrink into the pointer: move the origin there without the box jumping
+      const s = parseFloat(p.style.getPropertyValue("--s")) || 1, l = parseFloat(p.style.left), t = parseFloat(p.style.top);
+      const ox = parseFloat(p.style.getPropertyValue("--ox")), oy = parseFloat(p.style.getPropertyValue("--oy"));
+      const vx = l + ox * (1 - s), vy = t + oy * (1 - s); // the scaled box's corner
+      const nl = (vx - how.at[0] * (1 - s)) / s, nt = (vy - how.at[1] * (1 - s)) / s;
+      p.style.left = nl + "px"; p.style.top = nt + "px"; p.style.setProperty("--ox", (how.at[0] - nl) + "px"); p.style.setProperty("--oy", (how.at[1] - nt) + "px");
+    }
     if (reduce) p.remove(); else { p.classList.add("closing"); setTimeout(() => p.remove(), 170); }
-    zone.classList.remove("opened");
+    if (how && how.left) hints.done("leave");
+    if (fromBtn && how && how.refocus !== false) alt.focus({ preventScroll: true });
   }
-  sec.addEventListener("pointermove", e => {
+  function pasteText(t, at) {
+    close({ at: at, refocus: false });
+    later(120, () => { note.insert(t); });
+  }
+  function wire(p) {
+    // clicks inside the popup don't take the focus (or the selection) away from the note
+    p.addEventListener("mousedown", e => { if (!e.target.closest("select,input")) e.preventDefault(); });
+    p.addEventListener("click", e => {
+      const at = rel(desk, e.clientX || 0, e.clientY || 0);
+      const cl = e.target.closest("[data-clip]");
+      if (cl) { pasteText(cl.dataset.clip, at); hints.done("paste"); return; }
+      const em = e.target.closest("[data-e]");
+      if (em) { pasteText(em.dataset.e, at); if (!emoSym) hints.done("emoji"); return; }
+      if (e.target.closest("[data-esearch]")) { const b = e.target.closest("[data-esearch]"); b.classList.toggle("on"); if (!b.classList.contains("on")) emoQuery = ""; drawEmoji(p); const i = $(".emo-q input", p); if (i) i.focus(); return; }
+      if (e.target.closest("[data-esym]")) { emoSym = !emoSym; e.target.closest("[data-esym]").setAttribute("aria-pressed", emoSym); drawEmoji(p); return; }
+      const ap = e.target.closest("[data-app]");
+      if (ap) { const k = ap.dataset.app; close({ at: at }); later(150, () => openApp(desk, k, at)); return; }
+      const ac = e.target.closest("[data-act]");
+      if (ac) {
+        const k = ac.dataset.act;
+        if (k === "dark") { darkOn = !darkOn; desk.classList.toggle("dark", darkOn); ac.setAttribute("aria-pressed", darkOn); return; }
+        if (k === "snip") { close({ at: at }); later(200, () => snip()); return; }
+        if (k === "colour") { const c = ["#F08F7E", "#6D4A92", "#2D2F78", "#D07C8F"][Math.floor(Math.random() * 4)]; close({ at: at }); later(150, () => { chip(desk, at[0], at[1], '<i style="background:' + c + '"></i>' + c + " copied"); clips.unshift({ t: c, fresh: true }); }); return; }
+      }
+      if (e.target.closest("[data-replace]")) {
+        const sel = note.sel(), found = trFind(sel.s, sel.e), to = $("select", p).value; if (!found.length) return;
+        const a = found[0].i, b = found[found.length - 1].j, text = found.map(f => f.o[to] || f.o.en).join(" ");
+        close({ at: at, refocus: false }); later(140, () => note.replace(a, b, text)); hints.done("translate"); return;
+      }
+      const th = e.target.closest("[data-f]");
+      if (th && e.detail === 0) dropFile(+th.dataset.f, null);
+    });
+    p.addEventListener("input", e => { if (e.target.matches(".emo-q input")) { emoQuery = e.target.value; const pos = e.target.selectionStart; drawEmoji(p); const i = $(".emo-q input", p); i.focus(); i.setSelectionRange(pos, pos); } });
+    p.addEventListener("change", e => { if (e.target.matches("select")) translate(); });
+    p.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); close({}); } });
+    // big preview when resting on a picture; drag one out onto the desktop
+    let hov = 0;
+    $$("[data-f]", p).forEach(b => {
+      b.addEventListener("pointerenter", ev => { if (ev.pointerType === "mouse") { clearTimeout(hov); hov = setTimeout(() => preview(b), 300); } });
+      b.addEventListener("pointerleave", () => { clearTimeout(hov); $$(".preview", desk).forEach(x => x.remove()); });
+      b.addEventListener("pointerdown", ev => {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        const sx = ev.clientX, sy = ev.clientY, i = +b.dataset.f; let ghost = null;
+        const mv = m => {
+          if (!ghost && Math.hypot(m.clientX - sx, m.clientY - sy) > 6) { clearTimeout(hov); $$(".preview", desk).forEach(x => x.remove()); ghost = frag('<div class="ghost ' + files[i][0] + '"></div>'); document.body.appendChild(ghost); }
+          if (ghost) { ghost.style.left = m.clientX + "px"; ghost.style.top = m.clientY + "px"; }
+        };
+        const up = u => {
+          document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up);
+          if (ghost) { ghost.remove(); const pr = pop && pop.getBoundingClientRect(); if (!pr || u.clientX < pr.left || u.clientX > pr.right || u.clientY < pr.top || u.clientY > pr.bottom) dropFile(i, rel(desk, u.clientX, u.clientY)); }
+          else if (ev.pointerType !== "mouse") { if ($(".preview", desk)) $$(".preview", desk).forEach(x => x.remove()); else preview(b); }
+        };
+        document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+      });
+    });
+  }
+  function preview(b) {
+    $$(".preview", desk).forEach(x => x.remove());
+    const i = +b.dataset.f, r = b.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+    const v = frag('<div class="preview"><div class="pv-img ' + files[i][0] + '"></div><div class="pv-name">' + files[i][1] + " · 2.4 MB</div></div>");
+    let x = r.right - dr.left + 12, y = r.top - dr.top - 40;
+    if (x + 260 > dr.width) x = r.left - dr.left - 262;
+    v.style.left = clamp(x, 6, dr.width - 256) + "px"; v.style.top = clamp(y, 6, dr.height - 230) + "px";
+    desk.appendChild(v);
+  }
+  function dropFile(i, at) {
+    if (pop && at) close({ at: at });
+    const d = frag('<div class="dfile"><i class="' + files[i][0] + '"></i>' + files[i][1] + "</div>"), r = desk.getBoundingClientRect();
+    at = at || [r.width - 110, r.height - 130];
+    d.style.left = clamp(at[0] - 38, 6, r.width - 84) + "px"; d.style.top = clamp(at[1] - 30, 6, r.height - 90) + "px";
+    desk.appendChild(d); $$(".dfile", desk).slice(0, -3).forEach(x => x.remove());
+  }
+  function snip() {
+    const f = frag('<div class="flash"></div>'), r = desk.getBoundingClientRect();
+    const b = frag('<div class="snipbox"></div>'); b.style.left = r.width * .08 + "px"; b.style.top = r.height * .12 + "px"; b.style.width = r.width * .42 + "px"; b.style.height = r.height * .34 + "px";
+    desk.append(b); setTimeout(() => { desk.append(f); f.classList.add("go"); }, reduce ? 0 : 500);
+    setTimeout(() => { b.remove(); f.remove(); files.unshift(["th-snip", "snip.png"]); files.pop(); chip(desk, r.width * .29, r.height * .12, "Snipped. It's in Files &amp; images."); }, reduce ? 60 : 1100);
+  }
+  // shaking: quick left-right swings, like the app (4 swings within 0.65 s)
+  desk.addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse") return;
+    const at = rel(desk, e.clientX, e.clientY);
     if (pop) {
       const b = pop.getBoundingClientRect(), dx = Math.max(b.left - e.clientX, 0, e.clientX - b.right), dy = Math.max(b.top - e.clientY, 0, e.clientY - b.bottom);
-      if (dx === 0 && dy === 0) entered = true;
-      if (Math.hypot(dx, dy) > (entered ? 60 : 160)) close();
+      if (dx === 0 && dy === 0) { if (!flips.length) entered = true; return; }
+      if (Math.hypot(dx, dy) > (entered ? 26 : 170)) close({ at: at, left: entered, refocus: false });
       return;
     }
-    if (e.buttons || e.target.closest("a,button,input,.cta")) { lastX = e.clientX; return; }
+    if (e.buttons || Date.now() < cool) { lastX = e.clientX; return; }
     if (lastX === null) { lastX = e.clientX; return; }
     const d = e.clientX - lastX; lastX = e.clientX;
     if (!d) return;
     const s = d > 0 ? 1 : -1;
-    if (s !== dir) { if (travel > 22) flips.push(Date.now()); dir = s; travel = 0; }
+    if (s !== dir) { if (travel > 30) flips.push(Date.now()); dir = s; travel = 0; }
     travel += Math.abs(d);
-    const now = Date.now(); flips = flips.filter(t => now - t < 750);
-    setMeter(flips.length / 4);
-    clearTimeout(decay); decay = setTimeout(() => { flips = []; setMeter(0); }, 800);
-    if (flips.length >= 4) open(e.clientX, e.clientY);
+    const now = Date.now(); flips = flips.filter(t => now - t < 650);
+    setMeter(flips.length / 4); meter.classList.toggle("idle", !flips.length);
+    clearTimeout(decay); decay = setTimeout(() => { flips = []; setMeter(0); meter.classList.add("idle"); }, 700);
+    if (flips.length >= 4) { flips = []; open(at[0], at[1]); later(400, () => { flips = []; }); }
   });
-  sec.addEventListener("pointerleave", () => close());
-  sec.addEventListener("pointerdown", e => { if (pop && !pop.contains(e.target)) close(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && pop) close(); });
-  $("[data-open-pop]", sec).addEventListener("click", e => {
-    e.stopPropagation();
-    const b = zone.getBoundingClientRect(); open(b.left + b.width / 2, b.top + 30); entered = true;
-    note.textContent = "tap outside to close";
+  desk.addEventListener("pointerleave", e => { if (pop && e.pointerType === "mouse") close({ left: entered, refocus: false }); lastX = null; });
+  document.addEventListener("pointerdown", e => { if (pop && !pop.contains(e.target) && !e.target.closest(".preview,.alt-btn")) { const inDesk = desk.contains(e.target); close({ at: inDesk ? rel(desk, e.clientX, e.clientY) : null, left: true, refocus: false }); } }, true);
+  alt.addEventListener("click", e => {
+    if (pop) { close({}); return; }
+    const r = desk.getBoundingClientRect(); open(r.width * .66, r.height * .1, e.detail === 0 || touchy);
   });
-  onLeave.shake = close;
-};
+  note.ta.addEventListener("copy", () => { const t = note.sel().text.trim(); if (t) { const i = clips.findIndex(c => c.t === t); if (i >= 0) clips.splice(i, 1); clips.unshift({ t: t, fresh: true }); } });
+  leave.wiggle = () => close({ refocus: false });
+})();
 
-/* 2. Copied text */
-DEMO.clipboard = function (sec) {
-  const slot = $("[data-pop=clip]", sec), ta = $(".reply", sec);
-  slot.innerHTML = '<div class="pop">' + cell("Copied text", '<div class="clips"></div><span class="corner" aria-hidden="true">' + ico("pin") + "</span>") + "</div>";
-  let pos = ta.value.length;
-  const remember = () => { pos = ta.selectionStart; };
-  ["keyup", "click", "select", "blur", "input"].forEach(ev => ta.addEventListener(ev, remember));
-  const list = clipList($(".clips", slot), [{ t: "See you at 8, usual place" }, { t: "#6B86F5" }], {
-    max: 5,
-    onPick: c => {
-      const v = ta.value; ta.value = v.slice(0, pos) + c.t + v.slice(pos); pos += c.t.length;
-      ta.classList.remove("glow"); void ta.offsetWidth; ta.classList.add("glow");
-      ta.focus({ preventScroll: true }); ta.setSelectionRange(pos, pos);
-    }
-  });
-  $$(".line", sec).forEach(l => l.addEventListener("click", () => {
-    $$(".line", sec).forEach(x => x.classList.remove("copied")); l.classList.add("copied");
-    list.add(l.textContent.trim());
-  }));
-};
-
-/* 3. Files */
-DEMO.files = function (sec) {
-  const slot = $("[data-pop=files]", sec), mail = $(".mail-win", sec), att = $(".mail-att", sec), dropTxt = $(".mail-drop", sec), pv = $(".preview", sec);
-  slot.innerHTML = '<div class="pop">' + cell("Files &amp; images", thumbs() + '<span class="corner" aria-hidden="true">' + ico("trash") + "</span>") + "</div>";
-  const added = {};
-  function attach(i) {
-    if (added[i]) return; added[i] = 1;
-    att.appendChild(frag('<span class="att"><i class="' + THUMBS[i][0] + '"></i>' + THUMBS[i][1] + "</span>"));
-    const n = Object.keys(added).length; dropTxt.textContent = n + (n === 1 ? " file attached" : " files attached");
-  }
-  let hov = 0;
-  function showPv(b) {
-    const i = +b.dataset.i, r = b.getBoundingClientRect(), sr = sec.getBoundingClientRect(), pr = $(".play-files", sec).getBoundingClientRect();
-    $(".pv-img", pv).className = "pv-img " + THUMBS[i][0]; $(".pv-name", pv).textContent = THUMBS[i][1] + " · 2.4 MB";
-    let x = r.right - pr.left + 14, y = r.top - pr.top - 40;
-    if (x + 260 > pr.width) x = r.left - pr.left - 274;
-    if (x < 0) { x = clamp(r.left - pr.left - 100, 0, pr.width - 260); y = r.bottom - pr.top + 10; }
-    pv.style.left = x + "px"; pv.style.top = Math.max(0, y) + "px"; pv.classList.add("on");
-  }
-  const hidePv = () => { clearTimeout(hov); pv.classList.remove("on"); };
-  $$(".thumb", slot).forEach(b => {
-    b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { clearTimeout(hov); hov = setTimeout(() => showPv(b), 300); } });
-    b.addEventListener("pointerleave", hidePv);
-    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); attach(+b.dataset.i); } });
-    b.addEventListener("focus", () => showPv(b)); b.addEventListener("blur", hidePv);
-    b.addEventListener("pointerdown", e => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      const sx = e.clientX, sy = e.clientY; let ghost = null;
-      b.setPointerCapture(e.pointerId);
-      const over = (x, y) => { const m = mail.getBoundingClientRect(); return x > m.left && x < m.right && y > m.top && y < m.bottom; };
-      const mv = ev => {
-        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) { hidePv(); ghost = frag('<div class="ghost ' + THUMBS[+b.dataset.i][0] + '"></div>'); document.body.appendChild(ghost); }
-        if (ghost) { ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px"; mail.classList.toggle("over", over(ev.clientX, ev.clientY)); }
-      };
-      const up = ev => {
-        b.removeEventListener("pointermove", mv); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up);
-        if (ghost) { if (over(ev.clientX, ev.clientY)) attach(+b.dataset.i); ghost.remove(); mail.classList.remove("over"); }
-        else if (e.pointerType !== "mouse") { pv.classList.contains("on") ? hidePv() : showPv(b); }
-      };
-      b.addEventListener("pointermove", mv); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
-    });
-  });
-};
-
-/* 4. Apps and quick actions */
-DEMO.actions = function (sec) {
-  const slot = $("[data-pop=actions]", sec), desk = $("[data-desk]", sec), wins = $(".md-wins", desk), tray = $(".md-tray", desk), flash = $(".md-flash", desk);
-  const ACTS = [["snip", "crop", "Snip"], ["dark", "moon", "Dark mode"], ["timer", "timer", "Timer"], ["awake", "cup", "Keep awake"], ["mic", "mic", "Mute mic"], ["sleep", "sleep", "Sleep"]];
-  slot.innerHTML = '<div class="pop">' + cell("Apps", appsRow(["calc", "notepad", "paint", "terminal", "folder"])) +
-    '<div class="acts">' + ACTS.map(a => '<button type="button" class="act" data-act="' + a[0] + '" aria-pressed="false"><b>' + ico(a[1]) + "</b><span>" + a[2] + "</span></button>").join("") + "</div>" +
-    '<p class="act-note" aria-live="polite"></p></div>';
-  const note = $(".act-note", slot); let nWin = 0, tmr = 0, tLeft = 0;
-  const say = t => { note.textContent = t; };
-  const NAMES = { calc: "Calculator", notepad: "Notepad", paint: "Paint", terminal: "Terminal", folder: "File Explorer" };
-  $$(".app", slot).forEach(a => a.onclick = () => {
-    const w = frag('<div class="md-win"><i></i><b>' + NAMES[a.dataset.app] + "</b></div>");
-    w.style.left = (8 + (nWin % 4) * 12) + "%"; w.style.top = (8 + (nWin % 4) * 9) + "%"; nWin++;
-    wins.appendChild(w); if (wins.children.length > 4) wins.firstElementChild.remove();
-    say(NAMES[a.dataset.app] + " opened.");
-  });
-  function trayIcon(k, html) { let t = $('[data-t="' + k + '"]', tray); if (html === null) { if (t) t.remove(); return; } if (!t) { t = document.createElement("span"); t.dataset.t = k; tray.prepend(t); } t.innerHTML = html; }
-  $$(".act", slot).forEach(b => b.onclick = () => {
-    const k = b.dataset.act, on = b.classList.contains("on");
-    const set = v => { b.classList.toggle("on", v); b.setAttribute("aria-pressed", v); };
-    if (k === "snip") {
-      flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
-      const s = frag('<div class="md-snip" style="left:18%;top:14%;right:30%;bottom:38%"></div>'); desk.appendChild(s); setTimeout(() => s.remove(), 1300);
-      say("Snipped. It's on your clipboard.");
-    } else if (k === "dark") { set(!on); desk.classList.toggle("dark", !on); say(!on ? "Dark mode on, for Windows and your apps." : "Back to light."); }
-    else if (k === "timer") {
-      if (on) { clearInterval(tmr); set(false); trayIcon("tmr", null); say("Timer stopped."); return; }
-      set(true); tLeft = 10;
-      const draw = () => trayIcon("tmr", '<span class="tmr">0:' + String(tLeft).padStart(2, "0") + "</span>");
-      draw(); say("Ten seconds. (Pick any time in the real one.)");
-      tmr = setInterval(() => { tLeft--; draw(); if (tLeft <= 0) { clearInterval(tmr); set(false); trayIcon("tmr", '<span class="tmr">Done</span>'); say("Time's up."); setTimeout(() => trayIcon("tmr", null), 2500); } }, 1000);
-    } else if (k === "awake") { set(!on); trayIcon("awake", !on ? ico("cup") : null); say(!on ? "The PC won't sleep until you turn this off." : "It can sleep again."); }
-    else if (k === "mic") { set(!on); $("use", b).setAttribute("href", !on ? "#i-micoff" : "#i-mic"); trayIcon("mic", !on ? ico("micoff") : null); say(!on ? "Microphone muted in every app." : "Microphone on."); }
-    else if (k === "sleep") { desk.classList.add("dim-out"); say("Good night. Move the mouse over it to wake it."); const wake = () => { desk.classList.remove("dim-out"); desk.removeEventListener("pointermove", wake); say("Morning."); }; setTimeout(() => desk.addEventListener("pointermove", wake), 400); setTimeout(wake, 4000); }
-  });
-};
-
-/* 5. Emoji */
-DEMO.emoji = function (sec) {
-  const slot = $("[data-pop=emoji]", sec), msg = $(".msg", sec);
-  slot.innerHTML = '<div class="pop">' + cell("Emoji", '<div class="emo-top"><label class="emo-search">' + ico("search") + '<input type="text" placeholder="Search emoji" aria-label="Search emoji" spellcheck="false"></label><button type="button" class="emo-sym" aria-pressed="false" aria-label="Symbols">' + ico("omega") + '</button></div><div class="emo-grid"></div>') + "</div>";
-  const grid = $(".emo-grid", slot), q = $("input", slot), sym = $(".emo-sym", slot);
-  let symbols = false, pos = msg.value.length; const tone = {};
-  ["keyup", "click", "blur", "input"].forEach(ev => msg.addEventListener(ev, () => { pos = msg.selectionStart; }));
-  function draw() {
-    const s = q.value.trim().toLowerCase();
-    let items;
-    if (symbols) items = SYMBOLS.filter(x => !s || x === s).map(x => [x]);
-    else items = EMOJI.filter(e => !s || e[1].indexOf(s) >= 0 || e[2].indexOf(s) >= 0);
-    grid.innerHTML = items.slice(0, 18).map(e => '<button type="button" class="emo' + (e[3] ? " has-tone" : "") + '" data-e="' + e[0] + '" ' + (e[3] ? 'aria-label="' + e[0] + ', right-click for skin tones"' : "") + ">" + e[0] + (e[3] && tone[e[0]] ? "" : "") + "</button>").join("") ||
-      '<div class="emo-none">Nothing for "' + esc(q.value) + '"</div>';
-    $$(".emo", grid).forEach(b => { if (tone[b.dataset.e]) b.textContent = b.dataset.e + tone[b.dataset.e]; });
-  }
-  function put(t) { const v = msg.value; msg.value = v.slice(0, pos) + t + v.slice(pos); pos += t.length; msg.focus({ preventScroll: true }); msg.setSelectionRange(pos, pos); }
-  q.addEventListener("input", draw);
-  sym.onclick = () => { symbols = !symbols; sym.setAttribute("aria-pressed", symbols); q.placeholder = symbols ? "Search symbols" : "Search emoji"; draw(); };
-  let pressT = 0, toneBox = null;
-  function tones(b) {
-    closeTones();
-    const base = b.dataset.e, r = b.getBoundingClientRect(), br = slot.getBoundingClientRect();
-    toneBox = frag('<div class="tones" role="menu">' + TONES.map(t => '<button type="button" class="emo" role="menuitem" data-t="' + t + '">' + base + t + "</button>").join("") + "</div>");
-    $(".blk", slot).appendChild(toneBox);
-    const bb = $(".blk", slot).getBoundingClientRect();
-    toneBox.style.left = clamp(r.left - bb.left - 100, -10, bb.width - 240) + "px"; toneBox.style.top = (r.top - bb.top - 50) + "px";
-    toneBox.onclick = e => { const t = e.target.closest("[data-t]"); if (!t) return; tone[base] = t.dataset.t; put(base + t.dataset.t); closeTones(); draw(); };
-    $("button", toneBox).focus();
-  }
-  function closeTones() { if (toneBox) { toneBox.remove(); toneBox = null; } }
-  grid.addEventListener("click", e => { const b = e.target.closest(".emo"); if (b) put(b.textContent); });
-  grid.addEventListener("contextmenu", e => { const b = e.target.closest(".has-tone"); if (b) { e.preventDefault(); tones(b); } });
-  grid.addEventListener("pointerdown", e => { const b = e.target.closest(".has-tone"); if (b && e.pointerType === "touch") pressT = setTimeout(() => tones(b), 450); });
-  grid.addEventListener("pointerup", () => clearTimeout(pressT));
-  document.addEventListener("pointerdown", e => { if (toneBox && !toneBox.contains(e.target)) closeTones(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeTones(); });
-  draw();
-};
-
-/* 6. Translate */
-DEMO.translate = function (sec) {
-  const SENT = [
-    { es: "¡Hola! ¿Nos vemos el jueves a las diez?", en: "Hi! Shall we meet on Thursday at ten?", he: "היי! נתראה ביום חמישי בעשר?", de: "Hallo! Sehen wir uns am Donnerstag um zehn?" },
-    { es: "Llevo los archivos finales y un poco de café.", en: "I'll bring the final files and some coffee.", he: "אני אביא את הקבצים הסופיים וקצת קפה.", de: "Ich bringe die finalen Dateien und etwas Kaffee mit." },
-    { es: "Si llueve, mejor por videollamada.", en: "If it rains, better by video call.", he: "אם יירד גשם, עדיף בשיחת וידאו.", de: "Wenn es regnet, lieber per Videoanruf." }
-  ];
-  const LANG = { en: "English", he: "עברית", de: "Deutsch" };
-  const box = $(".es-text", sec), slot = $("[data-pop=translate]", sec);
-  box.innerHTML = SENT.map((s, i) => '<span class="s" data-i="' + i + '">' + s.es + "</span>").join(" ");
-  slot.innerHTML = '<div class="pop">' + cell("Translate", '<div class="tr"><div class="tr-col"><div class="tr-h">Spanish</div><div class="tr-txt wait src">Select text in the email</div></div>' +
-    '<div class="tr-mid"><span class="swap">' + ico("swap") + '</span><i></i></div><div class="tr-col"><div class="tr-h"><select aria-label="Translate to">' + Object.keys(LANG).map(k => '<option value="' + k + '">' + LANG[k] + "</option>").join("") + '</select></div><div class="tr-txt out" aria-live="polite"></div></div></div>' +
-    '<div class="tr-foot"><button type="button" class="btn-small" disabled>Replace</button></div><span class="corner" aria-hidden="true">' + ico("history") + "</span>") + "</div>";
-  const src = $(".src", slot), out = $(".out", slot), sel = $("select", slot), rep = $(".btn-small", slot);
-  let picked = [], replaced = null;
-  function show() {
-    if (!picked.length) return;
-    const lang = sel.value;
-    src.classList.remove("wait"); src.textContent = picked.map(i => SENT[i].es).join(" ");
-    out.textContent = picked.map(i => SENT[i][lang]).join(" ");
-    out.dir = lang === "he" ? "rtl" : "ltr"; out.lang = lang;
-    out.classList.remove("new"); void out.offsetWidth; out.classList.add("new");
-    rep.disabled = false; rep.textContent = "Replace";
-  }
-  function pick(list) {
-    picked = list; replaced = null;
-    $$(".s", box).forEach(s => s.classList.toggle("sel", list.indexOf(+s.dataset.i) >= 0));
-    show();
-  }
-  function fromSelection() {
-    const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return false;
-    const r = s.getRangeAt(0), list = $$(".s", box).filter(sp => r.intersectsNode(sp)).map(sp => +sp.dataset.i);
-    if (!list.length) return false;
-    pick(list); return true;
-  }
-  box.addEventListener("mouseup", () => setTimeout(fromSelection, 0));
-  box.addEventListener("keyup", fromSelection);
-  box.addEventListener("click", e => {
-    const sp = e.target.closest(".s"); if (!sp) return;
-    if (!getSelection().isCollapsed) return;
-    const range = document.createRange(); range.selectNodeContents(sp); const s = getSelection(); s.removeAllRanges(); s.addRange(range);
-    pick([+sp.dataset.i]);
-  });
-  sel.onchange = show;
-  rep.onclick = () => {
-    if (replaced) { // undo
-      replaced.forEach(i => { const sp = $('.s[data-i="' + i + '"]', box); sp.textContent = SENT[i].es; sp.removeAttribute("dir"); sp.lang = "es"; });
-      replaced = null; rep.textContent = "Replace"; return;
-    }
-    const lang = sel.value;
-    picked.forEach(i => { const sp = $('.s[data-i="' + i + '"]', box); sp.textContent = SENT[i][lang]; sp.lang = lang; if (lang === "he") sp.dir = "rtl"; sp.classList.remove("replaced", "sel"); void sp.offsetWidth; sp.classList.add("replaced"); });
-    getSelection().removeAllRanges();
-    replaced = picked.slice(); rep.textContent = "Undo";
-  };
-};
-
-/* 7. Fix keyboard layout */
-// Standard Hebrew keyboard (SI-1452): the key on an English keyboard -> what it types in Hebrew, every key both ways
-const EN2HE = { q: "/", w: "'", e: "ק", r: "ר", t: "א", y: "ט", u: "ו", i: "ן", o: "ם", p: "פ", a: "ש", s: "ד", d: "ג", f: "כ", g: "ע", h: "י", j: "ח", k: "ל", l: "ך", ";": "ף", "'": ",", z: "ז", x: "ס", c: "ב", v: "ה", b: "נ", n: "מ", m: "צ", ",": "ת", ".": "ץ", "/": "." };
-const HE2EN = {}; Object.keys(EN2HE).forEach(k => { HE2EN[EN2HE[k]] = k; });
-function fixLayout(s) {
-  const he = (s.match(/[\u05D0-\u05EA]/g) || []).length, en = (s.match(/[a-z]/gi) || []).length;
-  if (he > en) return { text: s.split("").map(c => HE2EN[c] || c).join(""), from: "HEB", to: "ENG" };
-  return { text: s.split("").map(c => EN2HE[c.toLowerCase()] || c).join(""), from: "ENG", to: "HEB" };
-}
-DEMO.layout = function (sec) {
-  const inp = $(".fix-in", sec), btn = $(".btn-fix", sec), pill = $(".fix-pill", sec), kb = $(".kbd", sec), chips = $(".fix-chips", sec);
-  const ROWS = ["qwertyuiop", "asdfghjkl;", "zxcvbnm,."];
-  kb.innerHTML = ROWS.map(r => '<div class="krow">' + r.split("").map(k => '<span class="key" data-k="' + k + '"><b>' + k.toUpperCase() + "</b><i>" + EN2HE[k] + "</i></span>").join("") + "</div>").join("");
-  const toHe = t => t.split("").map(c => EN2HE[c] || c).join("");
-  // "akuo" is שלום and ",usv" is תודה, typed with the keyboard on English
-  const SAMPLES = [toHe("see you at ten"), "akuo", ",usv"];
-  chips.insertAdjacentHTML("beforeend", SAMPLES.map(s => '<button type="button" dir="auto">' + esc(s) + "</button>").join(""));
-  inp.value = SAMPLES[0];
-  chips.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { inp.value = b.textContent; pill.innerHTML = ""; inp.focus(); } });
-  function hit(c) {
-    const k = /[a-z]/i.test(c) ? c.toLowerCase() : (HE2EN[c] || c), el = $('.key[data-k="' + CSS.escape(k) + '"]', kb);
-    if (!el) return; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 260);
-  }
-  inp.addEventListener("input", e => { if (e.data) hit(e.data.slice(-1)); });
-  btn.onclick = () => {
-    const v = inp.value; if (!v.trim()) { inp.focus(); return; }
-    const r = fixLayout(v);
-    v.split("").forEach((c, i) => setTimeout(() => hit(c), reduce ? 0 : i * 45));
-    inp.value = r.text; inp.classList.remove("glow"); void inp.offsetWidth; inp.classList.add("glow");
-    pill.innerHTML = "<span>" + r.from + " → " + r.to + "</span> keyboard switched to " + (r.to === "ENG" ? "English" : "Hebrew");
-  };
-  inp.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
-};
-
-/* 8. Radial menu */
-DEMO.ring = function (sec) {
-  const zone = $(".play-ring", sec), out = $(".ring-out", sec), doc = $(".ring-doc", sec), docP = $(".ring-doc p", sec);
-  const R1 = [["copy", "Copy"], ["paste", "Paste"], ["crop", "Snip"], ["translate", "Translate"], ["more", "Second ring"], ["palette", "Pick colour"], ["undo", "Undo"], ["textsize", "Text size"]];
-  const R2 = [["lock", "Lock"], ["moon", "Dark mode"], ["timer", "Timer"], ["cup", "Keep awake"], ["sleep", "Sleep"], ["mic", "Mute mic"], ["crop", "Screenshot"], ["apps", "Desktop"]];
-  const RO = 150, RI = 46, flash = frag('<div class="flash"></div>'); zone.appendChild(flash);
-  const ORIG = docP.textContent, ES = "La luz se vuelve naranja primero, luego rosa, luego ese azul que solo dura diez minutos. Siempre quiero fotografiarlo y nunca lo hago.";
-  let ring = null, cx = 0, cy = 0, hot = -1, second = false, tapMode = false, holdT = 0, downAt = 0, sx = 0, sy = 0, size = 0, history = [];
-  function slicePath(i, n) {
-    const a0 = (i - .5) / n * 2 * Math.PI - Math.PI / 2, a1 = (i + .5) / n * 2 * Math.PI - Math.PI / 2, P = (r, a) => (150 + r * Math.cos(a)).toFixed(1) + " " + (150 + r * Math.sin(a)).toFixed(1);
-    return "M" + P(RI, a0) + " L" + P(RO - 2, a0) + " A" + (RO - 2) + " " + (RO - 2) + " 0 0 1 " + P(RO - 2, a1) + " L" + P(RI, a1) + " A" + RI + " " + RI + " 0 0 0 " + P(RI, a0) + "z";
-  }
-  function build(set) {
-    const n = set.length;
-    let s = '<svg viewBox="0 0 300 300" role="menu" aria-label="' + (second ? "Second ring" : "Radial menu") + '"><defs><radialGradient id="ringgrad"><stop offset=".3" stop-color="#2a2b33"/><stop offset="1" stop-color="#17181d"/></radialGradient></defs><circle class="disc" cx="150" cy="150" r="' + RO + '"/>';
+/* ================= 2. The radial menu ================= */
+(function ring() {
+  const stage = $('[data-stage="ring"]'); stage.classList.add("ring-stage");
+  const desk = frag('<div class="desk"></div>');
+  stage.prepend(desk);
+  const hints = Hints("ring", desk);
+  const DOC = "Field notes, 22 Dec\n\nThe light goes orange first, then pink, then that blue that only lasts ten minutes. I keep meaning to photograph it and never do.\n\nTomorrow: leave at four, take the small camera.";
+  const note = Notepad("Field notes.txt - Notepad", DOC, "ring-np");
+  note.el.style.left = "6%"; note.el.style.top = "9%"; note.el.style.width = "min(440px,60%)";
+  desk.appendChild(note.el);
+  (function () { const ph = "that blue that only lasts ten minutes", i = DOC.indexOf(ph); requestAnimationFrame(() => note.preselect(i, i + ph.length)); })();
+  const ES = { "The light goes orange first, then pink, then that blue that only lasts ten minutes.": "La luz se vuelve naranja primero, luego rosa, luego ese azul que solo dura diez minutos.",
+    "I keep meaning to photograph it and never do.": "Siempre quiero fotografiarlo y nunca lo hago.", "Tomorrow: leave at four, take the small camera.": "Mañana: salir a las cuatro, llevar la cámara pequeña." };
+  const alt = frag('<button type="button" class="alt-btn">' + ico(touchy ? "hand" : "ring") + (touchy ? "Or tap here for the ring" : "Show the ring with a click") + "</button>");
+  const tag = frag('<div class="dtag" style="right:9%;top:52%">hold the right<br>button anywhere</div>');
+  desk.append(alt, tag);
+  const R1 = [["copy", "Copy"], ["paste", "Paste"], ["undo", "Undo"], ["crop", "Snip an area"], ["palette", "Pick a colour"], ["translate", "Translate"], ["more", "Second ring"], ["cut", "Cut"]];
+  const R2 = [["moon", "Dark mode"], ["cup", "Keep PC awake"], ["timer", "Timer"], ["calc", "Calculator"], ["emoji", "Emoji panel"], ["lock", "Lock"], ["mic", "Mute microphone"], ["history", "Clipboard history"]];
+  const RO = 150, RI = 56, C = 160;
+  let ring = null, set = R1, hot = -1, cx = 0, cy = 0, tapMode = false, restT = 0, holding = false, recentHold = 0, clip = "", undo = [], micOff = false, awake = false, tmrI = 0;
+  const P = (r, a) => (C + r * Math.cos(a)).toFixed(2) + " " + (C + r * Math.sin(a)).toFixed(2);
+  const ang = (i, n) => i / n * 2 * Math.PI - Math.PI / 2;
+  function wedge(r1, r0, a0, a1) { return "M" + P(r0, a0) + " L" + P(r1, a0) + " A" + r1 + " " + r1 + " 0 0 1 " + P(r1, a1) + " L" + P(r0, a1) + " A" + r0 + " " + r0 + " 0 0 0 " + P(r0, a0) + "z"; }
+  function svg(items, second) {
+    const n = items.length, st = Math.PI / n;
+    let s = '<svg viewBox="0 0 320 320" role="menu" aria-label="' + (second ? "Second ring" : "Radial menu") + '"><defs>' +
+      '<radialGradient id="ringglass" cx="160" cy="160" r="' + RO + '" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1b1c24" stop-opacity=".95"/><stop offset=".4" stop-color="#16171e" stop-opacity=".95"/><stop offset="1" stop-color="#101116" stop-opacity=".98"/></radialGradient>' +
+      '<linearGradient id="ringedge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient>' +
+      '<radialGradient id="ringhot" cx="160" cy="160" r="' + RO + '" gradientUnits="userSpaceOnUse"><stop offset="' + (RI / RO).toFixed(2) + '" stop-color="#6B86F5" stop-opacity="0"/><stop offset="1" stop-color="#6B86F5" stop-opacity=".62"/></radialGradient></defs>' +
+      '<circle class="disc" cx="160" cy="160" r="' + RO + '"/>';
     for (let i = 0; i < n; i++) {
-      const a = (i - .5) / n * 2 * Math.PI - Math.PI / 2;
-      s += '<line class="div" x1="' + (150 + RI * Math.cos(a)) + '" y1="' + (150 + RI * Math.sin(a)) + '" x2="' + (150 + RO * Math.cos(a)) + '" y2="' + (150 + RO * Math.sin(a)) + '"/>';
-      s += '<path class="sl" data-i="' + i + '" role="menuitem" aria-label="' + set[i][1] + '" d="' + slicePath(i, n) + '"/>';
-      const m = i / n * 2 * Math.PI - Math.PI / 2, rx = 150 + 98 * Math.cos(m), ry = 150 + 98 * Math.sin(m);
-      s += '<use href="#i-' + set[i][0] + '" class="ri" x="' + (rx - 13) + '" y="' + (ry - 13) + '" width="26" height="26"/>';
+      const m = ang(i, n), a0 = m - st, a1 = m + st;
+      s += '<path class="sl" data-i="' + i + '" role="menuitem" aria-label="' + items[i][1] + '" d="' + wedge(RO, RI, a0, a1) + '"/>';
+      s += '<path class="edge" data-i="' + i + '" d="' + wedge(RO + 1, RO - 2.5, a0 + .05, a1 - .05) + '"/>';
+      s += '<line class="div" x1="' + (C + (RI + 7) * Math.cos(a0)).toFixed(1) + '" y1="' + (C + (RI + 7) * Math.sin(a0)).toFixed(1) + '" x2="' + (C + (RO - 7) * Math.cos(a0)).toFixed(1) + '" y2="' + (C + (RO - 7) * Math.sin(a0)).toFixed(1) + '"/>';
+      const ir = (RO + RI) / 2;
+      s += '<use href="#i-' + items[i][0] + '" class="ri" data-i="' + i + '" x="' + (C + ir * Math.cos(m) - 13).toFixed(1) + '" y="' + (C + ir * Math.sin(m) - 13).toFixed(1) + '" width="26" height="26"/>';
     }
-    s += '<circle class="hub" cx="150" cy="150" r="' + (RI - 4) + '"/><text class="rl" x="150" y="154"></text></svg>';
+    s += '<circle class="rim" cx="160" cy="160" r="' + RO + '"/><circle class="rimin" cx="160" cy="160" r="' + RI + '"/>';
+    s += '<circle class="hub" cx="160" cy="160" r="' + (RI - 6) + '"/><g class="ptrg"><path class="ptr" d="' + wedge(RI - 5, RI - 7.5, -Math.PI / 2 - .28, -Math.PI / 2 + .28) + '"/></g>';
+    s += '<use class="hub-ico" href="#i-ring" x="150" y="134" width="20" height="20"/><text class="rl" x="160" y="171">' + (second ? "Second ring" : "") + "</text>";
+    s += '<circle class="rest" cx="160" cy="160" r="' + (RO + 5) + '" stroke-dasharray="0 2000" transform="rotate(-90 160 160)"/></svg>';
     return s;
   }
-  function open(x, y, tap) {
-    closeRing(true); second = false; tapMode = !!tap; hot = -1;
-    const zr = zone.getBoundingClientRect();
-    cx = clamp(x - zr.left, RO + 4, zr.width - RO - 4); cy = clamp(y - zr.top, RO + 4, zr.height - RO - 4);
-    if (zr.width < 2 * RO + 8) cx = zr.width / 2;
-    ring = frag('<div class="ring">' + build(R1) + "</div>"); ring.style.left = cx + "px"; ring.style.top = cy + "px";
-    if (tap) { ring.style.pointerEvents = "auto"; ring.addEventListener("click", tapPick); }
-    zone.appendChild(ring);
-  }
-  function swapSecond() {
-    second = true; hot = -1;
-    ring.innerHTML = build(R2); ring.classList.add("second");
-    ring.style.animation = "none"; void ring.offsetWidth; ring.style.animation = "";
+  function openRing(x, y, opts) {
+    opts = opts || {};
+    if (ring) ring.remove();
+    const W = desk.clientWidth, H = desk.clientHeight;
+    cx = clamp(x, RO + 6, W - RO - 6); cy = clamp(y, RO + 6, H - RO - 6);
+    if (W < 2 * RO + 12) cx = W / 2;
+    set = opts.second ? R2 : R1; hot = -1; tapMode = !!opts.tap;
+    ring = frag('<div class="ring' + (opts.second ? " second" : "") + '">' + svg(set, opts.second) + "</div>");
+    ring.style.left = cx + "px"; ring.style.top = cy + "px";
+    if (tapMode) { ring.style.pointerEvents = "auto"; ring.tabIndex = -1; }
+    desk.appendChild(ring);
+    if (tapMode) ring.focus({ preventScroll: true });
+    stage.classList.add("tried"); tag.style.opacity = 0;
+    hints.done("open");
+    if (opts.second) hints.done("second");
   }
   function setHot(i) {
-    hot = i; $$(".sl", ring).forEach((p, j) => p.classList.toggle("hot", j === i));
-    $(".rl", ring).textContent = i >= 0 ? (second ? R2 : R1)[i][1] : "";
+    if (!ring || i === hot) return;
+    hot = i;
+    $$(".sl,.edge,.ri", ring).forEach(p => p.classList.toggle("hot", +p.dataset.i === i));
+    $(".rl", ring).textContent = i >= 0 ? set[i][1] : (set === R2 ? "Second ring" : "");
+    $(".hub-ico", ring).setAttribute("href", "#i-" + (i >= 0 ? set[i][0] : "ring"));
+    $(".ptr", ring).classList.toggle("on", i >= 0);
+    if (i >= 0) $(".ptrg", ring).setAttribute("transform", "rotate(" + (i / set.length * 360) + " 160 160)");
+    clearTimeout(restT);
+    const rest = $(".rest", ring); rest.style.transition = "none"; rest.setAttribute("stroke-dasharray", "0 2000");
+    if (i >= 0 && set === R1 && set[i][0] === "more" && !tapMode) {
+      const len = 2 * Math.PI * (RO + 5) / set.length;
+      rest.setAttribute("transform", "rotate(" + (i / set.length * 360 - 90 - 180 / set.length) + " 160 160)");
+      void rest.getBBox(); rest.style.transition = reduce ? "none" : "stroke-dasharray .6s linear";
+      rest.setAttribute("stroke-dasharray", len.toFixed(1) + " 2000");
+      restT = setTimeout(() => { if (ring && hot === i && set === R1) openSecond(); }, 600);
+    }
   }
   function track(x, y) {
     if (!ring) return;
-    const zr = zone.getBoundingClientRect(), dx = x - zr.left - cx, dy = y - zr.top - cy, d = Math.hypot(dx, dy);
-    if (d < RI - 4) { setHot(-1); return; }
-    const n = 8; let a = Math.atan2(dy, dx) + Math.PI / 2; if (a < 0) a += 2 * Math.PI;
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+    if (d < RI - 6) { setHot(-1); return; }
+    const n = set.length; let a = Math.atan2(dy, dx) + Math.PI / 2; if (a < 0) a += 2 * Math.PI;
     const i = Math.round(a / (2 * Math.PI) * n) % n;
     setHot(i);
-    if (!second && R1[i][0] === "more" && d > RO + 12) swapSecond();
+    if (set === R1 && set[i][0] === "more" && d > RO + 8) openSecond(x, y);
   }
-  function fire(x, y) {
+  let lastPt = [0, 0];
+  function openSecond(x, y) {
+    if (x === undefined) { x = lastPt[0]; y = lastPt[1]; }
+    clearTimeout(restT); openRing(x, y, { second: true, tap: tapMode });
+  }
+  function closeRing(chosen) {
+    clearTimeout(restT);
+    if (!ring) return; const r = ring; ring = null;
+    if (reduce) { r.remove(); return; }
+    r.classList.add(chosen ? "chosen" : "closing"); setTimeout(() => r.remove(), chosen ? 420 : 180);
+  }
+  function fire(at) {
     if (!ring) return;
-    const zr = zone.getBoundingClientRect(), px = x - zr.left, py = y - zr.top, set = second ? R2 : R1, i = hot;
-    closeRing();
-    if (i < 0) return;
-    const k = set[i][1];
-    const say = (t, sw) => chipAt(out, px, py, (sw ? '<i style="background:' + sw + '"></i>' : "") + t);
-    if (!second) {
-      if (k === "Copy") say("Copied");
-      else if (k === "Paste") say("Pasted");
-      else if (k === "Snip") { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); say("Snipped to the clipboard"); }
-      else if (k === "Translate") { history.push(["t", docP.textContent]); docP.textContent = docP.textContent === ORIG ? ES : ORIG; say("Translated in place"); }
-      else if (k === "Pick colour") { const c = getComputedStyle(root).getPropertyValue("--s2").trim() || "#6d4a92"; say(c.toUpperCase() + " copied", c); }
-      else if (k === "Undo") { const h = history.pop(); if (!h) say("Nothing to undo"); else { if (h[0] === "t") docP.textContent = h[1]; else { size = h[1]; doc.style.fontSize = (15.5 + size * 2.5) + "px"; } say("Undone"); } }
-      else if (k === "Text size") { history.push(["s", size]); size = (size + 1) % 3; doc.style.fontSize = (15.5 + size * 2.5) + "px"; say("Text size " + ["100", "116", "132"][size] + "%"); }
-      else if (k === "Second ring") say("Push past the edge to open it");
-    } else {
-      const T = { "Lock": "Would lock the PC", "Dark mode": "Dark mode for Windows", "Timer": "Timer started", "Keep awake": "PC stays awake", "Sleep": "Would put the PC to sleep", "Mute mic": "Mic muted", "Screenshot": "Screenshot saved", "Desktop": "Shows the desktop" };
-      if (k === "Dark mode") doc.classList.toggle("dk");
-      say(T[k]);
+    const i = hot, items = set;
+    if (i < 0) { closeRing(); return; }
+    const k = items[i][1];
+    if (items === R1 && items[i][0] === "more") { openSecond(at[0], at[1]); return; }
+    closeRing(true);
+    hints.done("fire");
+    run(k, at);
+  }
+  function run(k, at) {
+    const say = (t, sw) => chip(desk, at[0], at[1], (sw ? '<i style="background:' + sw + '"></i>' : "") + t);
+    const sel = note.sel();
+    const push = () => { undo.push(note.snap()); if (undo.length > 20) undo.shift(); };
+    switch (k) {
+      case "Copy": if (sel.text) { clip = sel.text; say("Copied"); } else say("Select some words first"); break;
+      case "Cut": if (sel.text) { push(); clip = sel.text; note.replace(sel.s, sel.e, ""); say("Cut"); note.el.dataset.cut = "1"; } else say("Select some words first"); break;
+      case "Paste": if (clip) { push(); note.insert(clip); say("Pasted"); } else say("Copy something first"); break;
+      case "Undo": { const s = undo.pop(); if (!s) { say("Nothing to undo"); break; } note.restore(s); say("Undone"); hints.done("undo"); break; }
+      case "Snip an area": { const f = frag('<div class="flash"></div>'), r = desk.getBoundingClientRect(), b = frag('<div class="snipbox"></div>');
+        b.style.left = clamp(at[0] - 140, 8, r.width - 290) + "px"; b.style.top = clamp(at[1] - 90, 8, r.height - 190) + "px"; b.style.width = "280px"; b.style.height = "180px";
+        desk.append(b); setTimeout(() => { desk.append(f); f.classList.add("go"); }, reduce ? 0 : 450); setTimeout(() => { b.remove(); f.remove(); say("Snipped. It's on your clipboard"); }, reduce ? 60 : 1000); break; }
+      case "Pick a colour": { const c = getComputedStyle(root).getPropertyValue("--s2").trim().toUpperCase() || "#6D4A92"; say(c + " copied", c); break; }
+      case "Translate": {
+        push(); let v = note.ta.value, did = false;
+        const keys = Object.keys(ES), s = sel.s, e = sel.e, any = s === e;
+        keys.forEach(en => { const es = ES[en]; [[en, es], [es, en]].forEach(pair => { const i = v.indexOf(pair[0]); if (i >= 0 && (any || (i < e && i + pair[0].length > s))) { v = v.slice(0, i) + pair[1] + v.slice(i + pair[0].length); did = true; } }); });
+        if (did) { note.restore({ v: v, s: 0, e: 0 }); note.glow(0, v.length); say("Translated in place"); } else { undo.pop(); say("Nothing to translate there"); }
+        break;
+      }
+      case "Dark mode": desk.classList.toggle("dark"); say(desk.classList.contains("dark") ? "Dark mode on" : "Light again"); break;
+      case "Keep PC awake": awake = !awake; say(awake ? "Your PC stays awake" : "It can sleep again"); break;
+      case "Timer": { clearInterval(tmrI); $$(".tmr", desk).forEach(x => x.remove()); let left = 15; const t = frag('<div class="tmr">0:15</div>'); desk.appendChild(t);
+        tmrI = setInterval(() => { left--; t.textContent = "0:" + String(left).padStart(2, "0"); if (left <= 0) { clearInterval(tmrI); t.textContent = "Time's up"; setTimeout(() => t.remove(), 2200); } }, 1000); say("Timer started"); break; }
+      case "Calculator": openApp(desk, "calc", at); break;
+      case "Emoji panel": say("Windows' emoji panel opens 😊"); break;
+      case "Lock": { const l = frag('<div class="lockscr"><b>' + hhmm(new Date()) + "</b><span>Locked. Click to come back.</span></div>"); desk.appendChild(l); const off = () => l.remove(); l.addEventListener("click", off); setTimeout(off, 2600); break; }
+      case "Mute microphone": micOff = !micOff; say(micOff ? "Microphone muted, in every app" : "Microphone on"); break;
+      case "Clipboard history": say("Opens your copied text"); break;
     }
   }
-  function closeRing(now) {
-    if (!ring) return; const r = ring; ring = null;
-    if (now || reduce) r.remove(); else { r.classList.add("closing"); setTimeout(() => r.remove(), 150); }
+  function quickMenu(at) {
+    $$(".ctx", desk).forEach(c => c.remove());
+    const m = frag('<div class="ctx"><div>The usual menu</div><div>Cut</div><div>Copy</div><div>Paste</div><div>Select all</div></div>'), r = desk.getBoundingClientRect();
+    m.style.left = clamp(at[0], 0, r.width - 205) + "px"; m.style.top = clamp(at[1], 0, r.height - 160) + "px";
+    desk.appendChild(m); setTimeout(() => m.remove(), 1800);
+    hints.done("quick");
   }
-  function tapPick(e) {
-    const p = e.target.closest(".sl");
-    if (!p) { closeRing(); return; }
-    const i = +p.dataset.i; setHot(i);
-    if (!second && R1[i][0] === "more") { swapSecond(); return; }
-    const b = p.getBoundingClientRect(); fire(b.left + b.width / 2, b.top + b.height / 2);
-  }
-  function quickMenu(x, y) {
-    $$(".ctx", zone).forEach(c => c.remove());
-    const zr = zone.getBoundingClientRect();
-    const m = frag('<div class="ctx"><div>The usual menu</div><div>Cut</div><div>Copy</div><div>Paste</div><div>Select all</div></div>');
-    m.style.left = clamp(x - zr.left, 0, zr.width - 205) + "px"; m.style.top = clamp(y - zr.top, 0, zr.height - 160) + "px";
-    zone.appendChild(m); setTimeout(() => m.remove(), 1800);
-  }
-  zone.addEventListener("contextmenu", e => e.preventDefault());
-  zone.addEventListener("pointerdown", e => {
+  // a hold that starts here also owns the menu Windows would show on release
+  document.addEventListener("contextmenu", e => { if (desk.contains(e.target) || Date.now() - recentHold < 1500) e.preventDefault(); });
+  desk.addEventListener("mousedown", e => { if (e.button === 2) e.preventDefault(); });
+  let holdT = 0;
+  desk.addEventListener("pointerdown", e => {
     if (tapMode && ring) return;
-    if (e.target.closest(".tap-alt")) return;
+    if (e.target.closest(".alt-btn,.appwin button,.lockscr")) return;
     const touch = e.pointerType !== "mouse";
     if (!touch && e.button !== 2) return;
-    e.preventDefault();
-    downAt = Date.now(); sx = e.clientX; sy = e.clientY;
+    if (!touch) e.preventDefault();
+    const at = rel(desk, e.clientX, e.clientY), down = Date.now();
+    holding = true; recentHold = Date.now(); lastPt = at;
     clearTimeout(holdT);
-    holdT = setTimeout(() => { open(sx, sy); }, touch ? 380 : 170);
-    const mv = ev => { if (!ring && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 12) { if (touch) { clearTimeout(holdT); } else { clearTimeout(holdT); open(sx, sy); } } track(ev.clientX, ev.clientY); };
-    const up = ev => {
-      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
-      clearTimeout(holdT);
-      if (!ring) { if (!touch && Date.now() - downAt < 200) quickMenu(ev.clientX, ev.clientY); return; }
-      track(ev.clientX, ev.clientY); fire(ev.clientX, ev.clientY);
+    holdT = setTimeout(() => { if (holding) openRing(at[0], at[1]); }, touch ? 400 : 170);
+    const mv = ev => {
+      const p = rel(desk, ev.clientX, ev.clientY); lastPt = p;
+      if (!ring) { if (Math.hypot(p[0] - at[0], p[1] - at[1]) > 10) { clearTimeout(holdT); if (!touch) openRing(at[0], at[1]); else { end(); return; } } }
+      track(p[0], p[1]);
     };
-    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+    const end = () => { holding = false; document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", cancel); clearTimeout(holdT); recentHold = Date.now(); };
+    const up = ev => {
+      end();
+      const p = rel(desk, ev.clientX, ev.clientY);
+      if (!ring) { if (!touch && Date.now() - down < 200) quickMenu(p); return; }
+      track(p[0], p[1]); fire(p);
+    };
+    const cancel = () => { end(); closeRing(); };
+    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", cancel);
   });
-  $("[data-open-ring]", sec).addEventListener("click", e => { e.stopPropagation(); const zr = zone.getBoundingClientRect(); open(zr.left + zr.width / 2, zr.top + zr.height / 2, true); $("[data-open-ring]", sec).blur(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && ring) closeRing(); });
-  onLeave.ring = () => closeRing(true);
-};
-
-/* 9. Sound, brightness, music */
-const dimmer = frag('<div aria-hidden="true" style="position:fixed;inset:0;z-index:19;background:#05040f;opacity:0;pointer-events:none;transition:opacity .25s"></div>');
-document.body.appendChild(dimmer);
-let bright = 100;
-DEMO.controls = function (sec) {
-  const slot = $("[data-pop=controls]", sec);
-  slot.innerHTML = '<div class="pop">' + cell("Sound", volHTML()) + cell("Brightness", briHTML()) + cell("Now playing", musicHTML(), "wide") + "</div>";
-  soundBlock(slot); musicBlock(slot);
-  makeSlider($(".bri", slot), 100, v => { bright = v; dimmer.style.opacity = ((100 - v) / 100 * .72).toFixed(3); });
-};
-onEnter.controls = () => { dimmer.style.opacity = ((100 - bright) / 100 * .72).toFixed(3); };
-onLeave.controls = () => { dimmer.style.opacity = 0; };
-
-/* 10. Phone */
-DEMO.phone = function (sec) {
-  const slot = $("[data-pop=phone]", sec), toast = $(".toast", sec), photo = $(".ph-photo", sec), sendPc = $("[data-send-pc]", sec), got = $(".ph-got", sec);
-  slot.innerHTML = '<div class="pop">' + cell("Pairo", '<div class="pairo-list"></div>') + cell("Copied text", '<div class="clips"></div>') + "</div>";
-  const recv = clipList($(".pairo-list", slot), [{ t: "Parking: level 3, row F" }], { max: 3, onPick: () => {} });
-  let tt = 0;
-  function pop(title, body) { toast.innerHTML = "<b>" + title + "</b>" + body; toast.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("on"), 2600); }
-  sendPc.innerHTML = ico("phone") + "Send To PC";
-  sendPc.onclick = () => {
-    sendPc.disabled = true; photo.classList.add("gone");
-    setTimeout(() => { recv.add("Photo from your iPhone · sunset.heic"); pop("Pairo", '<span class="thumb-sm"></span>A photo from your phone. Click to open.'); }, reduce ? 0 : 450);
-    setTimeout(() => { photo.classList.remove("gone"); sendPc.disabled = false; }, 2400);
-  };
-  clipList($(".clips", slot), [{ t: "Pick up the bike after 6" }, { t: "https://example.com/q4-launch" }], {
-    max: 2, phone: true,
-    onPick: () => {},
-    onPhone: c => { got.prepend(frag("<div>" + esc(c.t) + "<small>From your PC, just now</small></div>")); while (got.children.length > 3) got.lastElementChild.remove(); }
+  // while the ring is open under a finger, the page doesn't scroll
+  desk.addEventListener("touchmove", e => { if (ring && !tapMode) e.preventDefault(); }, { passive: false });
+  // tap / keyboard version
+  desk.addEventListener("click", e => {
+    if (!tapMode || !ring) return;
+    const p = e.target.closest(".sl"), at = rel(desk, e.clientX, e.clientY);
+    if (!p) { if (!e.target.closest(".ring")) closeRing(); return; }
+    setHot(+p.dataset.i); lastPt = [cx, cy]; fire([cx, cy - 20]);
   });
-};
+  desk.addEventListener("keydown", e => {
+    if (!ring || !tapMode) return;
+    const n = set.length;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); setHot((hot + 1 + n) % n); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); setHot((hot - 1 + n) % n); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (hot >= 0) { lastPt = [cx, cy]; const wasSecond = set === R1 && set[hot][0] === "more"; fire([cx, cy - 20]); if (!wasSecond) alt.focus(); } }
+    else if (e.key === "Escape") { e.preventDefault(); closeRing(); alt.focus(); }
+  });
+  alt.addEventListener("click", e => { e.stopPropagation(); if (ring) { closeRing(); return; } const r = desk.getBoundingClientRect(); openRing(r.width * .62, r.height * .55, { tap: true }); if (e.detail === 0) setHot(0); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && ring && !tapMode) closeRing(); });
+  leave.ring = () => closeRing();
+})();
 
-/* 11. Taskbar */
-DEMO.taskbar = function (sec) {
-  const tb = $(".tb", sec), list = $(".tb-list", sec), wrap = $(".tb-wrap", sec);
-  const APPS = ["start", "folder", "edge", "notepad", "terminal", "paint", "settings"];
+/* ================= the taskbar (used twice) ================= */
+function Taskbar(desk, o) {
+  o = o || {};
+  const tb = frag('<div class="tb" role="toolbar" aria-label="Taskbar"></div>'), plate = frag('<div class="tb-plate" role="region" aria-label="Dusk list"></div>');
+  desk.append(plate, tb); desk.classList.add("desk-bar-pad"); plate.inert = true;
+  const APPS = o.apps || ["start", "folder", "edge", "notepad", "terminal", "paint", "settings"];
   const DUSK = [["tray", "apps", "App tray"], ["pins", "pin", "Pinned clips"], ["pairo", "phone", "Pairo"]];
-  const CLIPS = ["Meeting moved to…", "example.com/q4…"];
-  let where = "corner", openK = null, t = 0;
-  const appEl = k => '<span class="tbi' + (/edge|paint|settings/.test(k) ? " opt" : "") + '" data-key="a-' + k + '">' + APP[k] + "</span>";
-  const duskEl = d => '<button type="button" class="tbd" data-key="d-' + d[0] + '" data-list="' + d[0] + '" aria-label="' + d[2] + '">' + ico(d[1]) + "</button>";
-  const clipEl = (c, i) => '<button type="button" class="tbc" data-key="c-' + i + '">' + esc(c) + "</button>";
+  const CLIPS = o.clips || [];
+  let where = o.where || "corner", openK = null, hideT = 0, glides = 0;
+  const appEl = k => '<span class="tbi' + (k === "notepad" && o.notepadRun ? " run" : "") + (/edge|paint|settings/.test(k) ? " opt" : "") + '" data-key="a-' + k + '" title="' + (k === "start" ? "Start" : APPNAME[k]) + '">' + APP[k] + "</span>" + (k === "start" && !o.noSearch ? '<span class="tb-search" data-key="search">' + ico("search") + "Search</span>" : "");
+  const duskEl = d => '<button type="button" class="tbd" data-key="d-' + d[0] + '" data-list="' + d[0] + '" aria-label="' + d[2] + '" aria-expanded="false">' + ico(d[1]) + "</button>";
+  const clipEl = (c, i) => '<button type="button" class="tbc" data-key="c-' + i + '" data-paste="' + esc(c) + '">' + (/^https?:/.test(c) ? ico("link") : "") + "<span>" + esc(c.replace(/^https?:\/\//, "")) + "</span></button>";
   function layout() {
     const d = DUSK.map(duskEl).join(""), c = CLIPS.map(clipEl).join(""), a = APPS.map(appEl).join("");
-    const time = '<span class="tb-time" data-key="time">18:55<br>22/12/2026</span>';
+    const time = '<span class="tb-time" data-key="time">' + hhmm(new Date()) + "<br>" + new Date().toLocaleDateString("en-GB") + "</span>";
     if (where === "corner") return d + c + '<span class="grow"></span>' + a + '<span class="grow"></span>' + time;
-    if (where === "next") return '<span class="grow"></span>' + a + d + c + '<span class="grow"></span>' + time;
-    return '<span class="grow"></span>' + appEl("start") + appEl("folder") + duskEl(DUSK[0]) + appEl("edge") + appEl("notepad") + duskEl(DUSK[1]) + appEl("terminal") + duskEl(DUSK[2]) + appEl("paint") + appEl("settings") + '<span class="grow"></span>' + c + time;
+    return '<span class="grow"></span>' + a + d + c + '<span class="grow"></span>' + time;
   }
   function render() {
-    const before = {}; $$("[data-key]", tb).forEach(e => before[e.dataset.key] = e.getBoundingClientRect());
+    const before = {}; $$("[data-key]", tb).forEach(e => { before[e.dataset.key] = e.getBoundingClientRect(); });
     tb.innerHTML = layout();
     if (reduce) return;
     $$("[data-key]", tb).forEach(e => {
-      const b = before[e.dataset.key]; if (!b) return; const a = e.getBoundingClientRect();
-      const dx = b.left - a.left; if (!dx) return;
+      const b = before[e.dataset.key]; if (!b) return; const a = e.getBoundingClientRect(), dx = b.left - a.left; if (!dx) return;
       e.animate([{ transform: "translateX(" + dx + "px)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
     });
   }
+  const PINS = ["Order no. 4471-B", "Studio address, 3rd floor", "#6B86F5", "Thanks, talk soon!"];
+  function pairoPane() {
+    const it = PAIRO.items.slice(0, 4);
+    return '<div class="list"><h4>Pairo</h4>' + (it.length ? it.map(x => '<button type="button" class="pill" data-pcopy="' + esc(x.t) + '">' + (x.kind === "photo" ? '<i class="mini ' + x.c + '"></i>' : ico("phone", "ph")) + '<span class="t">' + esc(x.t) + "</span></button>").join("") : '<div class="empty">Nothing yet</div>') + "</div>";
+  }
   const LISTS = {
-    tray: () => '<div class="apps">' + ["calc", "notepad", "paint", "terminal", "clock", "folder", "sticky", "settings"].map(k => '<button type="button" class="app" aria-label="' + k + '">' + APP[k] + "</button>").join("") + "</div>",
-    pins: () => '<div class="pop">' + ["Order no. 4471-B", "Studio address, 3rd floor", "#6B86F5"].map(s => '<div class="pill pinned"><span class="t">' + s + "</span></div>").join("") + "</div>",
-    pairo: () => '<div class="pop">' + ["Photo from your iPhone", "Parking: level 3, row F", "boarding-pass.pdf"].map(s => '<div class="pill"><svg class="ico" style="color:#FF9A84"><use href="#i-phone"/></svg><span class="t">' + s + "</span></div>").join("") + "</div>"
+    tray: () => '<div class="apps">' + ["calc", "notepad", "paint", "snip", "terminal", "clock", "folder", "sticky"].map(k => '<button type="button" class="app" data-open="' + k + '" aria-label="' + APPNAME[k] + '">' + APP[k] + '</button>').join("") + "</div>",
+    pins: () => '<div class="list"><h4>Pinned clips</h4>' + PINS.map(s => '<button type="button" class="pill" data-paste="' + esc(s) + '">' + (/^#/.test(s) ? '<i class="sw" style="background:' + s + '"></i>' : ico("pin")) + '<span class="t">' + esc(s) + "</span></button>").join("") + "</div>",
+    pairo: pairoPane
   };
-  function showList(btn) {
-    const k = btn.dataset.list; clearTimeout(t);
-    $$(".tbd", tb).forEach(b => b.classList.toggle("open", b === btn));
-    if (openK !== k) { list.innerHTML = LISTS[k](); openK = k; }
-    const wr = wrap.getBoundingClientRect(), br = btn.getBoundingClientRect();
-    list.style.left = clamp(br.left - wr.left + br.width / 2 - list.offsetWidth / 2, 0, wr.width - list.offsetWidth) + "px";
-    list.classList.add("on");
+  function size(el) { el.style.visibility = "hidden"; plate.appendChild(el); const w = el.offsetWidth, h = el.offsetHeight; el.style.visibility = ""; return [w, h]; }
+  function show(btn) {
+    const k = btn.dataset.list; clearTimeout(hideT);
+    const was = plate.classList.contains("on") ? openK : null;
+    $$(".tbd", tb).forEach(b => { b.classList.toggle("open", b === btn); b.setAttribute("aria-expanded", b === btn); });
+    const br = btn.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+    if (was === k) return;
+    const pane = frag('<div class="tb-pane">' + LISTS[k]() + "</div>"), sz = size(pane);
+    const left = clamp(br.left - dr.left + br.width / 2 - sz[0] / 2, 6, dr.width - sz[0] - 6);
+    const olds = $$(".tb-pane", plate).filter(p => p !== pane);
+    if (!was) { // rise out of the taskbar
+      olds.forEach(p => p.remove());
+      plate.classList.add("instant"); plate.style.left = left + "px"; plate.style.width = sz[0] + "px"; plate.style.height = sz[1] + "px"; void plate.offsetWidth; plate.classList.remove("instant", "sink");
+      plate.classList.add("on"); plate.inert = false;
+    } else { // glide over and crossfade
+      olds.forEach(p => { p.classList.add("out"); setTimeout(() => p.remove(), 220); });
+      pane.classList.add("in");
+      plate.style.left = left + "px"; plate.style.width = sz[0] + "px"; plate.style.height = sz[1] + "px";
+      glides++; if (o.onGlide) o.onGlide();
+    }
+    openK = k;
+    if (o.onOpen) o.onOpen(k);
   }
-  function hideSoon() { clearTimeout(t); t = setTimeout(() => { list.classList.remove("on"); $$(".tbd", tb).forEach(b => b.classList.remove("open")); openK = null; }, 260); }
-  tb.addEventListener("pointerover", e => { const b = e.target.closest(".tbd"); if (b && e.pointerType === "mouse") showList(b); });
-  tb.addEventListener("pointerout", e => { if (e.target.closest(".tbd")) hideSoon(); });
+  function hide(now) {
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { plate.classList.add("sink"); plate.classList.remove("on"); plate.inert = true; openK = null; $$(".tbd", tb).forEach(b => { b.classList.remove("open"); b.setAttribute("aria-expanded", "false"); }); }, now ? 0 : 280);
+  }
+  tb.addEventListener("pointerover", e => { const b = e.target.closest(".tbd"); if (b && e.pointerType === "mouse") show(b); });
+  tb.addEventListener("pointerout", e => { if (e.target.closest(".tbd") && e.pointerType === "mouse") hide(); });
+  plate.addEventListener("pointerenter", () => clearTimeout(hideT));
+  plate.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });
   tb.addEventListener("click", e => {
-    const b = e.target.closest(".tbd"); if (b) { if (openK === b.dataset.list && list.classList.contains("on") && e.pointerType !== "mouse") hideSoon(); else showList(b); return; }
-    const c = e.target.closest(".tbc"); if (c) { const wr = wrap.getBoundingClientRect(), cr = c.getBoundingClientRect(); chipAt(wrap, cr.left - wr.left + cr.width / 2, cr.top - wr.top, "Pasted"); }
+    const b = e.target.closest(".tbd");
+    if (b) { if (openK === b.dataset.list && plate.classList.contains("on") && (e.pointerType !== "mouse" || e.detail === 0)) hide(true); else show(b); return; }
+    const c = e.target.closest("[data-paste]"); if (c && o.onPaste) o.onPaste(c.dataset.paste, rel(desk, e.clientX || 0, e.clientY || 0));
   });
-  tb.addEventListener("focusin", e => { const b = e.target.closest(".tbd"); if (b) showList(b); });
-  tb.addEventListener("focusout", hideSoon);
-  list.addEventListener("pointerenter", () => clearTimeout(t));
-  list.addEventListener("pointerleave", hideSoon);
-  $$("[data-where]", sec).forEach(b => b.onclick = () => {
-    where = b.dataset.where; $$("[data-where]", sec).forEach(x => x.setAttribute("aria-pressed", x === b));
-    list.classList.remove("on"); openK = null; render();
+  tb.addEventListener("keydown", e => { if (e.key === "Escape") hide(true); });
+  plate.addEventListener("keydown", e => { if (e.key === "Escape") { hide(true); const b = $(".tbd.open", tb); if (b) b.focus(); } });
+  plate.addEventListener("click", e => {
+    const at = rel(desk, e.clientX || 0, e.clientY || 0);
+    const a = e.target.closest("[data-open]"); if (a) { hide(true); openApp(desk, a.dataset.open, [at[0], Math.max(40, at[1] - 200)]); return; }
+    const p = e.target.closest("[data-paste]"); if (p && o.onPaste) { hide(true); o.onPaste(p.dataset.paste, at); return; }
+    const q = e.target.closest("[data-pcopy]"); if (q) { chip(desk, at[0], at[1], "Copied. Ready to paste"); }
   });
+  document.addEventListener("pointerdown", e => { if (openK && !plate.contains(e.target) && !tb.contains(e.target)) hide(true); });
+  PAIRO.subs.push(() => { if (openK === "pairo") { const p = $(".tb-pane", plate); if (p) { p.innerHTML = pairoPane(); const s = [p.offsetWidth, p.offsetHeight]; plate.style.height = s[1] + "px"; } } });
   render();
-  function hideSoonLater() { clearTimeout(t); t = setTimeout(() => { if (!list.matches(":hover") && !tb.matches(":hover")) hideSoon(); }, 2600); }
-  onEnter.taskbar = () => setTimeout(() => { const b = $('.tbd[data-list="tray"]', tb); if (b && !list.classList.contains("on")) { showList(b); hideSoonLater(); } }, 500);
-  onEnter.taskbar();
-};
-
-/* 12. Make it yours */
-DEMO.yours = function (sec) {
-  const slot = $("[data-pop=yours]", sec);
-  const BLOCKS = {
-    text: cell("Text", '<div class="pill"><span class="t">Meeting moved to Thursday</span></div><div class="pill"><span class="t">See you at 8, usual place</span></div>'),
-    files: cell("Files &amp; images", '<div class="thumbs">' + THUMBS.slice(0, 3).map(t => '<span class="thumb ' + t[0] + '"></span>').join("") + "</div>"),
-    apps: cell("Apps", appsRow(["calc", "notepad", "paint", "terminal"])),
-    sound: cell("Sound", '<div class="slider" style="--v:60%"><div class="fill" style="width:62%"></div>' + ico("speaker") + "</div>"),
-    emoji: cell("Emoji", '<div class="emo-grid">' + EMOJI.slice(0, 6).map(e => '<span class="emo">' + e[0] + "</span>").join("") + "</div>"),
-    music: cell("Now playing", '<div class="music" style="grid-template-columns:52px 1fr"><div class="cover th-aurora" style="width:52px;height:52px;border-radius:10px"></div><div class="m-t"><b>Night Drive</b><span>The Paper Moons</span></div></div>')
+  return {
+    tb: tb,
+    setWhere(w) { where = w; hide(true); render(); },
+    hide: () => hide(true),
+    badge(k, n) { const b = $('.tbd[data-list="' + k + '"]', tb); if (!b) return; $$(".badge", b).forEach(x => x.remove()); if (n) b.insertAdjacentHTML("beforeend", '<span class="badge">' + n + "</span>"); },
+    open(k) { const b = $('.tbd[data-list="' + k + '"]', tb); if (b) show(b); }
   };
-  const ORDER = ["text", "files", "apps", "sound", "emoji", "music"];
-  slot.innerHTML = '<div class="pop"></div><div class="edit-bar"><button type="button" data-e="labels" aria-pressed="false">Hide labels</button><button type="button" data-e="reset">Reset</button><button type="button" class="done" data-e="done">Done</button></div>';
-  const pop = $(".pop", slot);
-  function fill(order) {
-    pop.innerHTML = order.map(k => BLOCKS[k].replace('class="cell ', 'class="cell" tabindex="0" role="button" aria-label="' + k + ' block, press Enter to pick up" data-b="' + k + '" data-x="')).join("");
-  }
-  fill(ORDER);
-  let editing = true, picked = null;
-  function flip(fn) {
-    const before = new Map(); $$(".cell", pop).forEach(c => before.set(c.dataset.b, c.getBoundingClientRect()));
-    fn();
-    if (reduce) return;
-    $$(".cell", pop).forEach(c => { const b = before.get(c.dataset.b), a = c.getBoundingClientRect(); if (!b) return; const dx = b.left - a.left, dy = b.top - a.top; if (dx || dy) c.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2,.8,.2,1)" }); });
-  }
-  function swap(a, b) {
-    if (a === b) return;
-    flip(() => { const ph = document.createElement("i"); a.before(ph); b.before(a); ph.replaceWith(b); });
-  }
-  pop.addEventListener("pointerdown", e => {
-    const c = e.target.closest(".cell"); if (!c || !editing || e.button !== 0) return;
-    e.preventDefault();
-    const sx = e.clientX, sy = e.clientY, r = c.getBoundingClientRect(); let ghost = null, tgt = null;
-    const mv = ev => {
-      if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
-        ghost = c.cloneNode(true); ghost.className = "cell drag-ghost " + (pop.classList.contains("light") ? "" : ""); ghost.style.width = r.width + "px";
-        const wrapG = document.createElement("div"); wrapG.className = pop.className; wrapG.style.cssText = "position:fixed;z-index:60;pointer-events:none;left:0;top:0;display:block"; wrapG.appendChild(ghost); document.body.appendChild(wrapG); ghost = wrapG;
-        c.classList.add("lift");
-      }
-      if (ghost) {
-        ghost.style.transform = "translate(" + (ev.clientX - sx + r.left) + "px," + (ev.clientY - sy + r.top) + "px)";
-        const under = document.elementFromPoint(ev.clientX, ev.clientY), t2 = under && under.closest(".play-yours .cell");
-        if (tgt && tgt !== t2) tgt.classList.remove("target");
-        tgt = t2 && t2 !== c ? t2 : null; if (tgt) tgt.classList.add("target");
-      }
-    };
-    const up = () => {
-      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
-      if (ghost) { ghost.remove(); c.classList.remove("lift"); if (tgt) { tgt.classList.remove("target"); swap(c, tgt); } }
-    };
-    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
-  });
-  // keyboard and tap: pick one, then the other
-  pop.addEventListener("keydown", e => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const c = e.target.closest(".cell"); if (!c || !editing) return; e.preventDefault();
-    if (!picked) { picked = c; c.classList.add("target"); }
-    else { picked.classList.remove("target"); const p = picked; picked = null; swap(p, c); c.focus(); }
-  });
-  $$("[data-e]", slot).forEach(b => b.onclick = () => {
-    const k = b.dataset.e;
-    if (k === "labels") { const on = pop.classList.toggle("nolabels"); b.setAttribute("aria-pressed", on); b.textContent = on ? "Show labels" : "Hide labels"; }
-    else if (k === "reset") flip(() => { const cells = {}; $$(".cell", pop).forEach(c => cells[c.dataset.b] = c); ORDER.forEach(o => pop.appendChild(cells[o])); });
-    else { editing = !editing; b.textContent = editing ? "Done" : "Edit"; $$(".blk", pop).forEach(x => x.style.animation = editing ? "" : "none"); $$(".play-yours .cell", sec).forEach(x => x.style.cursor = editing ? "" : "default"); }
-  });
-  $$("[data-look]", sec).forEach(b => b.onclick = () => {
-    $$("[data-look]", sec).forEach(x => x.setAttribute("aria-pressed", x === b));
-    pop.classList.toggle("light", b.dataset.look === "light");
-  });
-};
+}
 
-/* 13. Private */
-DEMO.private = function (sec) {
-  const sum = $(".flow-sum", sec);
-  function upd() {
-    const tr = $('[data-flow="tr"]', sec).checked, pa = $('[data-flow="pa"]', sec).checked;
-    $('[data-lane="tr"]', sec).classList.toggle("off", !tr); $('[data-lane="pa"]', sec).classList.toggle("off", !pa);
-    sum.textContent = tr && pa ? "Two arrows. That's the whole list." : tr || pa ? "One arrow left. Turn it off too, if you like." : "Nothing leaves your PC.";
-  }
-  $$("[data-flow]", sec).forEach(i => i.onchange = upd); upd();
-};
+/* ================= 3. Taskbar buttons ================= */
+(function taskbar() {
+  const stage = $('[data-stage="taskbar"]');
+  const desk = frag('<div class="desk"></div>');
+  stage.prepend(desk);
+  const hints = Hints("taskbar", desk);
+  const note = Notepad("Reply.txt - Notepad", "Hi Noa,\n\nHere's the link for tomorrow: ", "tb-np");
+  note.el.style.left = "5%"; note.el.style.top = "12%"; note.el.style.width = "min(360px,48%)"; $(".np-body", note.el).style.height = "160px";
+  const card = frag('<div class="setcard"><h4><img src="assets/dusk-icon.svg" alt="">Dusk · Taskbar</h4><p style="margin-top:0">Where they sit</p><div class="seg" role="group" aria-label="Where the buttons sit"><button type="button" aria-pressed="false" data-where="corner">Corner</button><button type="button" aria-pressed="true" data-where="next">Next to apps</button></div><p>' + "Your copies wait beside them." + "</p></div>");
+  desk.append(note.el, card);
+  let seen = {};
+  const bar = Taskbar(desk, {
+    clips: ["Meeting moved to Thursday", "https://example.com/q4-launch"], notepadRun: true, where: "next", apps: ["start", "folder", "edge", "notepad", "terminal"],
+    onOpen: k => { hints.done("open"); seen[k] = 1; },
+    onGlide: () => hints.done("glide"),
+    onPaste: (t, at) => { note.insert(t); chip(desk, at[0], at[1] - 10, "Pasted"); hints.done("paste"); }
+  });
+  $$("[data-where]", card).forEach(b => b.onclick = () => {
+    $$("[data-where]", card).forEach(x => x.setAttribute("aria-pressed", x === b));
+    bar.setWhere(b.dataset.where); if (b.dataset.where === "corner") hints.done("where");
+  });
+  leave.taskbar = () => bar.hide();
+})();
 
-/* 14. Get */
-onLeave.get = () => { const v = $("#trailer video"); if (v && !v.paused) v.pause(); };
-DEMO.get = function (sec) {
-  if (QUOTES.length) {
-    const g = $("#quote-grid");
-    QUOTES.forEach(q => { const t = document.createElement("div"); t.className = "quote"; const sp = document.createElement("span"); sp.textContent = "\u201C" + q.text + "\u201D"; const b = document.createElement("b"); b.textContent = "\u2014 " + q.name; t.appendChild(sp); t.appendChild(b); g.appendChild(t); });
-    $("#quotes").hidden = false;
+/* ================= 4. Pairo ================= */
+(function pairo() {
+  const stage = $('[data-stage="pairo"]'); stage.classList.add("pairo-stage");
+  const phone = frag('<div class="phone" role="region" aria-label="A phone with the Pairo page"><span class="ph-island"></span><div class="ph-scr">' +
+    '<div class="ph-status"><span class="ph-clock">' + hhmm(new Date()) + '</span><span>&#9679;&#9679;&#9679; 5G</span></div>' +
+    '<div class="ph-head">' + ico("menu") + '<b>Pairo</b><span class="sp"></span>' + ico("search") + '<span class="ph-clear">Clear all</span></div>' +
+    '<div class="ph-tabs" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-tab="all">All</button><button type="button" aria-pressed="false" data-tab="text">Text</button><button type="button" aria-pressed="false" data-tab="photo">Files</button><button type="button" aria-pressed="false" data-tab="pin" aria-label="Pinned">' + ico("pin") + "</button></div>" +
+    '<div class="ph-list"></div>' +
+    '<div class="ph-bottom"><button type="button" class="ph-plus" aria-label="Send a photo or file">' + ico("plus") + '</button><label class="ph-in"><input type="text" placeholder="Paste or type" aria-label="Text to send to the PC" spellcheck="false" enterkeyhint="send"><button type="button" aria-label="Send to PC" disabled>' + ico("send") + "</button></label></div>" +
+    '<div class="ph-sheet" aria-hidden="true"><h5>Recent photos <button type="button" data-cancel>Cancel</button></h5><div class="pics">' +
+    [["th-sea", "sea.jpg"], ["th-hills", "sunset.jpg"], ["th-desert", "dunes.jpg"]].map(p => '<button type="button" class="' + p[0] + '" data-pic="' + p[0] + '" data-name="' + p[1] + '" aria-label="Send ' + p[1] + '"></button>').join("") + "</div></div>" +
+    '<div class="ph-banner" aria-live="polite"><img src="assets/dusk-icon.svg" alt=""><div><b>Dusk</b><span></span></div></div>' +
+    "</div></div>");
+  const pc = frag('<div class="pairo-pc"><div class="desk"></div></div>');
+  stage.prepend(phone, pc);
+  const desk = $(".desk", pc);
+  const hints = Hints("pairo", desk);
+  const CLIPS = [{ t: "Call Dana back" }, { t: "https://example.com/q4-launch" }, { t: "Wi-Fi: dusk-guest / sunset42" }];
+  const mini = frag('<div class="mini-pop"><div class="pop">' +
+    cell("Copied text", '<div class="pc-clips">' + CLIPS.map((c, i) => '<div class="pill" draggable="false" data-c="' + i + '">' + (/^https?:/.test(c.t) ? ico("link") : "") + '<span class="t">' + esc(c.t.replace(/^https?:\/\//, "")) + '</span><button type="button" class="pb" data-tophone="' + i + '" aria-label="Send ' + esc(c.t) + ' to phone" title="Send to phone">' + ico("phone") + "</button></div>").join("") + "</div>") +
+    cell("Pairo", '<div class="pairo-row" aria-live="polite"></div><span class="corner" style="right:40px">' + ico("folder") + '</span><span class="corner">' + ico("phone") + "</span>", "", ' data-pairo-blk') +
+    "</div></div>");
+  desk.appendChild(mini);
+  const pblk = $("[data-pairo-blk] .blk", mini); pblk.classList.add("pairo-blk");
+  const toast = frag('<div class="toast" aria-live="polite"><div class="t-app"><img src="assets/dusk-icon.svg" alt="">Pairo</div><i class="t-img"></i><b></b><span></span></div>');
+  desk.appendChild(toast);
+  const bar = Taskbar(desk, { apps: ["start", "folder", "edge", "notepad"], noSearch: true, onOpen: k => { if (k === "pairo") { hints.done("bar"); bar.badge("pairo", 0); unseen = 0; } } });
+  let unseen = 0, tab = "all", toastT = 0, banT = 0;
+  const list = $(".ph-list", phone), input = $(".ph-in input", phone), sendB = $(".ph-in button", phone), sheet = $(".ph-sheet", phone), banner = $(".ph-banner", phone);
+  sheet.inert = true;
+
+  function dayOf(d) { const t = new Date(); t.setHours(0, 0, 0, 0); return d >= t ? "Today" : "Yesterday"; }
+  function drawPhone(freshId) {
+    let it = PAIRO.items.filter(x => tab === "all" || (tab === "pin" ? x.pin : x.kind === tab));
+    it = it.filter(x => x.pin).concat(it.filter(x => !x.pin));
+    let h = "", day = "";
+    if (it.some(x => x.pin) && tab !== "pin") h += '<div class="ph-day">Pinned</div>';
+    let inPinned = true;
+    it.forEach(x => {
+      if (inPinned && !x.pin) { inPinned = false; day = ""; }
+      if (!x.pin && dayOf(x.at) !== day) { day = dayOf(x.at); h += '<div class="ph-day">' + day + "</div>"; }
+      const who = (x.from === "phone" ? "Sent " : "From PC ") + hhmm(x.at);
+      if (x.kind === "photo") h += '<div class="ph-pics" data-id="' + x.id + '"><i class="' + x.c + '"></i></div><small>' + who + " · " + esc(x.t) + "</small>";
+      else h += '<div class="ph-item' + (x.id === freshId ? " flash-new" : "") + '" data-id="' + x.id + '"><div class="tx"><div>' + esc(x.t) + "</div><small>" + who + '</small></div><button type="button" data-copy aria-label="Copy">' + ico("copy") + '</button><button type="button" data-pin aria-pressed="' + !!x.pin + '" aria-label="' + (x.pin ? "Unpin" : "Pin") + '" class="' + (x.pin ? "pinned" : "") + '">' + ico("pin") + '</button><button type="button" data-del aria-label="Remove">' + ico("x") + "</button></div>";
+    });
+    list.innerHTML = h || '<div class="ph-day">Nothing here yet</div>';
   }
-};
+  function drawPC() {
+    const row = $(".pairo-row", mini);
+    row.innerHTML = PAIRO.items.slice(0, 4).map(x => x.kind === "photo" ? '<span class="pic ' + x.c + '" title="' + esc(x.t) + '"></span>' : '<button type="button" class="pill" data-pcopy>' + (x.from === "pc" ? ico("send") : "") + '<span class="t">' + esc(x.t) + "</span></button>").join("");
+  }
+  PAIRO.subs.push(it => { drawPhone(it && it.id); drawPC(); });
+  drawPhone(); drawPC();
+
+  function toPC(it) {
+    PAIRO.add(it);
+    const photo = it.kind === "photo";
+    $(".t-img", toast).className = "t-img " + (photo ? it.c : ""); $(".t-img", toast).style.display = photo ? "" : "none";
+    $("b", toast).textContent = photo ? "A photo from your phone" : it.t; $("span", toast).textContent = photo ? it.t + " · Click to copy it" : "From your phone · ready to paste";
+    toast.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("on"), 3200);
+    unseen++; bar.badge("pairo", unseen);
+    hints.done("fromphone");
+  }
+  function toPhone(t) {
+    PAIRO.add({ kind: "text", t: t, from: "pc" });
+    $("span", banner).textContent = t + " · from your PC";
+    banner.classList.add("on"); clearTimeout(banT); banT = setTimeout(() => banner.classList.remove("on"), 2800);
+    hints.done("tophone");
+  }
+  // phone side
+  input.addEventListener("input", () => { sendB.disabled = !input.value.trim(); });
+  function sendText() { const t = input.value.trim(); if (!t) return; input.value = ""; sendB.disabled = true; toPC({ kind: "text", t: t, from: "phone" }); }
+  sendB.onclick = sendText;
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sendText(); } });
+  $(".ph-plus", phone).onclick = () => { sheet.inert = false; sheet.classList.add("on"); sheet.setAttribute("aria-hidden", "false"); $(".pics button", sheet).focus({ preventScroll: true }); };
+  sheet.addEventListener("click", e => {
+    const b = e.target.closest("[data-pic]");
+    if (b || e.target.closest("[data-cancel]")) { sheet.inert = true; sheet.classList.remove("on"); sheet.setAttribute("aria-hidden", "true"); $(".ph-plus", phone).focus({ preventScroll: true }); }
+    if (b) later(250, () => toPC({ kind: "photo", t: b.dataset.name, c: b.dataset.pic, from: "phone" }));
+  });
+  $(".ph-tabs", phone).addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; $$("[data-tab]", phone).forEach(x => x.setAttribute("aria-pressed", x === b)); drawPhone(); });
+  list.addEventListener("click", e => {
+    const row = e.target.closest("[data-id]"); if (!row) return;
+    const it = PAIRO.items.find(x => x.id === row.dataset.id); if (!it) return;
+    if (e.target.closest("[data-pin]")) { it.pin = !it.pin; if (it.pin) hints.done("pin"); drawPhone(); return; }
+    if (e.target.closest("[data-del]")) { PAIRO.items.splice(PAIRO.items.indexOf(it), 1); PAIRO.emit(null); return; }
+    if (e.target.closest("[data-copy]")) { const b = e.target.closest("[data-copy]"); b.innerHTML = ico("check"); setTimeout(() => { b.innerHTML = ico("copy"); }, 1200); }
+  });
+  // PC side: the phone button on a clip, or drag the clip onto the Pairo block
+  mini.addEventListener("click", e => {
+    const b = e.target.closest("[data-tophone]");
+    if (b) { const at = rel(desk, e.clientX || 0, e.clientY || 0); chip(desk, at[0], at[1], "Sent to your phone"); toPhone(CLIPS[+b.dataset.tophone].t); return; }
+    if (e.target.closest("[data-pcopy]")) { const at = rel(desk, e.clientX || 0, e.clientY || 0); chip(desk, at[0], at[1], "Copied. Ready to paste"); }
+  });
+  $$(".pc-clips .pill", mini).forEach(p => {
+    p.tabIndex = 0; p.setAttribute("role", "button"); p.setAttribute("aria-label", "Copied: " + CLIPS[+p.dataset.c].t);
+    p.addEventListener("pointerdown", ev => {
+      if (ev.button !== 0 || ev.target.closest("[data-tophone]")) return;
+      if (ev.pointerType !== "mouse") return; // touch keeps scrolling; it has the phone button
+      ev.preventDefault();
+      const sx = ev.clientX, sy = ev.clientY; let ghost = null;
+      const over = (x, y) => { const r = pblk.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; };
+      const mv = m => {
+        if (!ghost && Math.hypot(m.clientX - sx, m.clientY - sy) > 6) { ghost = p.cloneNode(true); ghost.classList.add("drag-pill"); ghost.querySelector(".pb").remove(); const w = frag('<div class="pop" style="display:block"></div>'); w.appendChild(ghost); document.body.appendChild(w); ghost = w; }
+        if (ghost) { const g = ghost.firstChild; g.style.left = m.clientX + "px"; g.style.top = m.clientY + "px"; pblk.classList.toggle("over", over(m.clientX, m.clientY)); }
+      };
+      const up = u => {
+        document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up);
+        if (ghost) { ghost.remove(); pblk.classList.remove("over"); if (over(u.clientX, u.clientY)) { toPhone(CLIPS[+p.dataset.c].t); const at = rel(desk, u.clientX, u.clientY); chip(desk, at[0], at[1], "Sent to your phone"); } }
+        else { const at = rel(desk, u.clientX, u.clientY); chip(desk, at[0], at[1], "Pasted"); }
+      };
+      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+    });
+    p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = p.getBoundingClientRect(), at = rel(desk, r.left + r.width / 2, r.top); chip(desk, at[0], at[1], "Pasted"); } });
+  });
+  setInterval(() => { $(".ph-clock", phone).textContent = hhmm(new Date()); }, 30000);
+  leave.pairo = () => { bar.hide(); sheet.classList.remove("on"); sheet.inert = true; };
+})();
+
+/* ================= Get Dusk ================= */
+if (QUOTES.length) {
+  const g = $("#quote-grid");
+  QUOTES.forEach(q => { const t = document.createElement("div"); t.className = "quote"; const sp = document.createElement("span"); sp.textContent = "\u201C" + q.text + "\u201D"; const b = document.createElement("b"); b.textContent = "\u2014 " + q.name; t.appendChild(sp); t.appendChild(b); g.appendChild(t); });
+  $("#quotes").hidden = false;
+}
+(function film() {
+  const dlg = $("#film"), btn = $("[data-trailer]"), v = $("video", dlg);
+  btn.hidden = false;
+  btn.addEventListener("click", () => { dlg.showModal(); v.play().catch(() => {}); });
+  $("[data-close]", dlg).addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener("close", () => { v.pause(); btn.focus({ preventScroll: true }); });
+})();
 
 /* ---------------- the tip sheet ---------------- */
 (function () {
   const dlg = $("#tip"), receipt = $(".receipt", dlg), frameBox = $(".receipt-frame", dlg), reveal = $("[data-reveal]", dlg);
   let opener = null, frame = null;
-  $$("[data-support]").forEach(a => a.href = TIP_URL);
+  $$("[data-support]").forEach(a => { a.href = TIP_URL; });
   function showKofi() {
     receipt.hidden = false; reveal.hidden = true;
     if (!frame) {
@@ -891,14 +952,6 @@ DEMO.get = function (sec) {
   // The link itself starts the download; the sheet only opens beside it.
   $$("[data-download]").forEach(a => a.addEventListener("click", function () { open("dl", this); }));
   $$("[data-support]").forEach(a => a.addEventListener("click", function (e) { e.preventDefault(); open("support", this); }));
-  window.__duskTip = { open: open, close: close };
+  window.__tipSheet = { open: open, close: close };
 })();
-
-/* touch screens get touch wording in the "try" notes */
-if (matchMedia("(hover: none)").matches) $$(".try[data-touch]").forEach(t => { t.textContent = t.dataset.touch; });
-
-/* ---------------- start ---------------- */
-// screen readers and the no-JS layout get every section; here only one is on stage
-go(idxFromHash(), { instant: true, keep: !location.hash });
-if (location.hash === "#trailer") setTimeout(() => { const v = $("#trailer video"); if (v) v.focus(); }, 300);
 })();
