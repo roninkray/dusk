@@ -535,27 +535,29 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 .foot { position:absolute; left:0; right:0; bottom:18px; text-align:center; font-size:13px; color:var(--ink3); }
 
 /* ---------- the tip sheet: a small glass card ---------- */
-.sheet { margin:auto; width:min(380px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; overscroll-behavior:contain; padding:24px 20px 14px; border:1px solid var(--gedge); border-radius:24px; color:var(--pi); text-align:center;
+.sheet { margin:auto; width:min(324px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; overscroll-behavior:contain; padding:18px 18px 8px; border:1px solid var(--gedge); border-radius:24px; color:var(--pi); text-align:center;
   background:radial-gradient(130% 90% at 50% 0%, rgba(34,33,58,.97), rgba(14,15,20,.98)); box-shadow:0 40px 90px rgba(0,0,0,.6), 0 0 60px rgba(110,130,255,.16), inset 0 1px 0 rgba(255,255,255,.1); }
 .sheet[open] { display:flex; flex-direction:column; align-items:center; animation:sheetIn .38s cubic-bezier(.16,1,.3,1); }
 .sheet::backdrop { background:rgba(8,6,24,.6); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
 @keyframes sheetIn { from { opacity:0; transform:translateY(18px) scale(.96); } }
-.sheet h2 { font-size:24px; letter-spacing:-.02em; }
+#tip h2 { font-size:19px; letter-spacing:-.015em; line-height:1.2; text-wrap:balance; }
 .sheet > p { margin-top:8px; color:var(--pi2); font-size:14.5px; line-height:1.45; text-wrap:pretty; max-width:30ch; }
-.sheet [data-reveal] { margin:16px auto 2px; }
+.sheet [data-reveal] { margin:14px auto 2px; padding:10px 20px; font-size:15px; }
 .sheet.mode-dl [data-mode="support"], .sheet.mode-support [data-mode="dl"] { display:none; }
-.kofi { width:100%; margin-top:14px; animation:fadeUp .35s ease; }
-/* Ko-fi's own panel, 340 px wide, shown from its One time / Monthly switch down to its Tip button: banner, avatar, title and "Powered by" stay outside */
-.kofi-crop { --kofi-top:165px; --kofi-h:403px; position:relative; --k:1; width:324px; max-width:100%; height:calc(var(--kofi-h) * var(--k)); margin:0 auto; border-radius:18px; overflow:hidden; overflow:clip; background:#121212;
+.kofi { width:100%; margin-top:12px; animation:fadeUp .35s ease; }
+/* Ko-fi's own panel, 340 px wide, shown from its One time / Monthly switch down to its Tip button: banner, avatar, title and "Powered by" stay outside.
+   324 px of it is shown; the frame is drawn at --k (288/324 on a PC, so the card stays small; full size on phones). The offsets can't be re-measured headless (Ko-fi's bot check). */
+.kofi-crop { --kofi-top:165px; --kofi-h:403px; position:relative; --k:1; width:288px; max-width:100%; height:calc(var(--kofi-h) * var(--k)); margin:0 auto; border-radius:18px; overflow:hidden; overflow:clip; background:#121212;
   box-shadow:inset 0 0 0 1px var(--gedge); }
 .kofi-crop iframe { position:absolute; left:-8px; top:calc(var(--kofi-top) * -1); width:340px; height:720px; border:0; filter:invert(.93) hue-rotate(180deg);
   transform-origin:8px var(--kofi-top); transform:scale(var(--k)); } /* scaled down a little when the sheet is narrower than the panel */
 .kofi-crop.full { height:600px; overflow:auto; }
 .kofi-crop.full iframe { position:static; width:100%; height:100%; filter:none; background:#fff; transform:none; }
 .kofi-wait { position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:var(--pi2); }
-.kofi-alt { margin-top:8px; font-size:12px; color:var(--pi2); }
+.kofi-alt { margin-top:6px; font-size:12px; color:var(--pi2); }
 .kofi-alt a { color:var(--acc2); }
-.sheet-foot { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 16px; margin-top:12px; }
+.sheet-foot { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:0 14px; margin-top:6px; }
+.sheet-foot .lnk { font-size:14px; padding:8px 4px; }
 .again { font-size:12.5px; color:var(--pi2); }
 .again a { color:var(--acc2); }
 
@@ -568,7 +570,7 @@ h1 .dusk, h2 .dusk { letter-spacing:.06em; margin-right:-.06em; }
 .sheet h2 .dusk { font-size:1em; }
 main { position:relative; z-index:1; }
 
-/* ---------- the HUD: levels with icons, a tick for each one cleared, an XP line, the little planet that travels ---------- */
+/* ---------- the HUD: levels with icons, a tick for each one cleared, an XP line ---------- */
 .hud { display:none; position:absolute; left:50%; top:11px; transform:translateX(-50%); }
 .hud-lv { list-style:none; display:flex; gap:3px; padding:4px; border-radius:999px; background:rgba(14,12,40,.52); border:1px solid rgba(255,255,255,.1);
   -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 10px 30px rgba(6,4,30,.3); }
@@ -586,8 +588,6 @@ main { position:relative; z-index:1; }
 @keyframes okPop { 0% { transform:scale(0) rotate(-90deg); } 60% { transform:scale(1.5); box-shadow:0 0 0 2px #1a1740, 0 0 18px 6px rgba(122,217,163,.7); } }
 .hud-xp { position:absolute; left:26px; right:26px; bottom:-7px; height:3px; border-radius:2px; background:rgba(255,255,255,.12); overflow:hidden; }
 .hud-xp i { display:block; height:100%; background:linear-gradient(90deg,#B7B2FF,#E9A3D0 55%,#FFC59A); transform-origin:left; transform:scaleX(0); transition:transform .7s cubic-bezier(.2,.8,.2,1); }
-.hud-me { position:absolute; left:0; top:-9px; width:16px; height:16px; margin-left:-8px; pointer-events:none; will-change:transform; }
-.hud-me img { width:16px; height:16px; border-radius:5px; filter:drop-shadow(0 0 6px rgba(255,197,154,.9)); }
 
 /* ---------- the journey (big screens with a mouse): levels sit side by side in the world, the camera travels between them ---------- */
 .track { width:1px; pointer-events:none; }
@@ -608,7 +608,29 @@ html.journey .desk { height:clamp(440px, calc(100vh - var(--top) - 46px), 720px)
 html.journey .pairo-pc .desk { height:clamp(430px, calc(100vh - var(--top) - 70px), 600px); }
 html.journey .phone-wrap { --ps:.72; }
 @media (max-height:820px) { html.journey .phone-wrap { --ps:.64; } }
-@media (max-height:700px) { html.journey .phone-wrap { --ps:.58; } html.journey .copy > p:not(.kicker):not(.fine):not(.lede) { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; } }
+@media (max-height:700px) { html.journey .phone-wrap { --ps:.58; } }
+/* the text column never pushes the playground off the screen: it keeps to the window's height (and scrolls inside itself only as a last resort) */
+html.journey .sec { grid-template-rows:minmax(0,100%); }
+html.journey .sec > .copy { max-height:100%; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; align-self:center; padding:4px 0; }
+html.journey .sec > .copy::-webkit-scrollbar { display:none; }
+/* shorter windows: steps already done shrink to a row of ticks above the current one */
+@media (max-height:860px) {
+  html.journey .hints ol { display:flex; flex-wrap:wrap; gap:2px 6px; }
+  html.journey .hints li { flex:1 0 100%; }
+  html.journey .hints li.done { flex:0 0 auto; width:22px; height:24px; padding:0; font-size:0; line-height:0; color:transparent; overflow:hidden; }
+  html.journey .hints li.done .dusk { display:none; }
+  html.journey .hints li.done::before { top:3px; }
+  html.journey .hints li.done::after { top:8px; }
+  html.journey .hints.all ol { margin-bottom:2px; }
+  html.journey .btn-next { margin-top:10px; }
+}
+@media (max-height:680px) {
+  html.journey h2 { font-size:clamp(26px, min(2.8vw, 5vh), 40px); }
+  html.journey .copy p { font-size:15px; line-height:1.45; }
+  html.journey .kicker { margin-bottom:8px; }
+  html.journey .hints { margin-top:12px; padding:10px 14px 8px; }
+  html.journey .hints li { font-size:14.5px; padding-top:4px; padding-bottom:4px; }
+}
 @media (max-width:1180px) { html.journey .phone-wrap { --ps:.54; } .tbi.opt { display:none; } }
 @media (max-width:1240px) { .hud-lv a:not([aria-current]) .hl-n { display:none; } .hud-lv a:not([aria-current]) { padding:0 9px; } }
 html.journey .hero-media { max-width:min(640px, calc((100vh - var(--top) - 120px) * 1.2)); }
@@ -659,13 +681,6 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
 .btn-next .ico { width:17px; height:17px; }
 .get-score { color:#7AD9A3 !important; font-weight:600; }
 
-/* ---------- the tip sheet: the amounts most people pick, above Ko-fi's own counter ---------- */
-.kofi-amts { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin:0 0 10px; font-size:12.5px; color:var(--pi2); }
-.kofi-amts span { padding:3px 10px; border-radius:999px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.09); color:var(--pi); }
-.kofi-amts b { color:#FFC59A; font-weight:700; margin-left:2px; }
-.kofi-amts em { flex-basis:100%; font-style:normal; font-size:12px; }
-.kofi-amts kbd { display:inline-grid; place-items:center; width:18px; height:18px; margin:0 1px; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; font:700 12px/1 var(--ui); vertical-align:-3px; }
-
 /* ---------- one page or the other ---------- */
 .m-toast { position:fixed; z-index:120; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); max-width:calc(100vw - 32px); padding:11px 18px; border-radius:999px; background:#1A1B21; border:1px solid rgba(255,255,255,.14);
   box-shadow:0 12px 30px rgba(0,0,0,.45); font-size:14.5px; color:#fff; text-align:center; transform:translate(-50%,24px); opacity:0; pointer-events:none; transition:transform .35s cubic-bezier(.2,.9,.3,1.2), opacity .25s; }
@@ -681,22 +696,27 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
   html.simple.pc .hero .cta.d-only { display:flex !important; }
   html.simple.pc .btn-get.d-only { display:inline-flex !important; }
   html.simple.pc .m-send, html.simple .play-lnk { display:none !important; }
-  .top { padding:env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); height:calc(var(--top) + env(safe-area-inset-top));
+  .top { padding:0 16px; height:var(--top);
     background:rgba(16,14,44,.72); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-bottom:1px solid rgba(255,255,255,.06); }
   .top-r { gap:12px; }
   .top-r .lnk[data-support] { padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.2); color:var(--ink); font-size:14.5px; }
-  .planet { width:min(110vw,520px); left:78%; top:96%; opacity:.75; }
-  .sec.hero { display:flex; flex-direction:column; min-height:0; gap:0; padding:calc(var(--top) + env(safe-area-inset-top) + 26px) max(20px, env(safe-area-inset-right)) 18px max(20px, env(safe-area-inset-left)); }
+  /* the sky darkens toward the top (under the header), not from the left as on a PC */
+  .sky::before { background:linear-gradient(180deg, rgba(18,12,44,.45) 0%, transparent 38%); }
+  /* the planet rises from behind the video's top corner instead of floating behind the buttons */
+  .world .planet { display:none; }
+  .hero-media { position:relative; isolation:isolate; }
+  .hero-media .planet { display:block; position:absolute; z-index:-1; left:auto; right:-13%; top:auto; bottom:calc(100% - 86px); width:46%; max-width:230px; opacity:1; transform:rotate(-8deg); will-change:auto; }
+  .sec.hero { display:flex; flex-direction:column; align-items:stretch; min-height:0; gap:0; padding:calc(var(--top) + 22px) 20px 18px; }
   .hero .copy { display:contents; }
   .hero .kicker { order:1; margin-bottom:12px; }
   .hero h1 { order:2; font-size:clamp(34px,10.4vw,50px); }
   .hero .lede { order:3; margin-top:14px; font-size:16.5px; }
   .hero .m-send, .hero .cta { order:4; }
-  .hero-media { order:5; margin-top:26px; max-width:520px; align-self:center; }
+  .hero-media { order:5; margin-top:46px; max-width:520px; align-self:center; }
   .hero .fine { order:6; text-align:center; margin-top:18px !important; }
-  .screen { transform:none; border-radius:18px; }
+  .screen { transform:none; border-radius:18px; box-shadow:0 22px 44px rgba(6,4,30,.4), 0 0 0 1px rgba(255,255,255,.14); }
   .hero-media figcaption { margin-top:8px; font-size:13.5px; }
-  .m-send { display:flex; flex-direction:column; gap:10px; margin-top:22px; }
+  .m-send { display:flex; flex-direction:column; gap:10px; margin-top:22px; max-width:560px; }
   .m-pcnote { display:flex; gap:12px; align-items:flex-start; margin:0 0 4px !important; padding:12px 14px; border-radius:16px; background:rgba(14,12,38,.5); border:1px solid rgba(255,255,255,.1); font-size:15px !important; color:var(--ink2); }
   .m-pcnote .ico { width:22px; height:22px; margin-top:1px; color:#9FB0FF; }
   .m-send .btn { width:100%; min-height:54px; font-size:17px; }
@@ -704,7 +724,7 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
   .btn-ghost:hover { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.35); box-shadow:none; }
   .hero .cta { justify-content:center; }
   .m-cards { position:relative; padding:30px 0 6px; }
-  .m-cards > h2 { padding:0 max(20px, env(safe-area-inset-left)); font-size:clamp(24px,7vw,30px); }
+  .m-cards > h2 { padding:0 20px; font-size:clamp(24px,7vw,30px); }
   .cards { display:flex; gap:14px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scroll-padding:0 20px; padding:16px 20px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
   .cards::-webkit-scrollbar { display:none; }
   .card { flex:0 0 min(84%,360px); scroll-snap-align:start; border-radius:24px; padding:10px 10px 18px; background:rgba(14,12,38,.6); border:1px solid rgba(255,255,255,.1); box-shadow:0 20px 40px rgba(6,4,30,.35); }
@@ -717,7 +737,7 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
   .dots { display:flex; justify-content:center; gap:7px; padding:10px; }
   .dots i { width:7px; height:7px; border-radius:4px; background:rgba(255,255,255,.25); transition:width .3s, background .3s; }
   .dots i.on { width:20px; background:#fff; }
-  .m-support { display:flex; flex-direction:column; align-items:center; text-align:center; padding:34px max(22px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); }
+  .m-support { display:flex; flex-direction:column; align-items:center; text-align:center; padding:34px 22px 28px; }
   .m-support img { width:56px; height:56px; }
   .m-support h2 { margin-top:16px; font-size:clamp(24px,7vw,30px); }
   .m-support > p { margin-top:10px; color:var(--ink2); max-width:30ch; }
@@ -727,9 +747,11 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
   .m-support .fine { margin-top:14px !important; font-size:13px !important; color:var(--ink3) !important; }
   .m-foot { margin-top:18px; font-size:12.5px; color:var(--ink3); }
   /* the tip sheet rises from the bottom edge */
-  .sheet { margin:auto 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 12px); border-radius:26px 26px 0 0; padding:22px max(18px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+  .sheet { margin:auto 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 12px); border-radius:22px 22px 0 0; padding:16px 16px 10px; }
+  .sheet::before { content:""; width:36px; height:4px; margin:-6px auto 12px; border-radius:2px; background:rgba(255,255,255,.22); flex:none; }
+  .kofi-crop { width:324px; }
   .sheet[open] { animation:sheetUp .42s cubic-bezier(.16,1,.3,1); }
-  .sheet .btn-coffee { min-height:52px; padding:14px 28px; }
+  .sheet .btn-coffee { min-height:48px; padding:12px 26px; }
   .sheet-foot .lnk { padding:12px 16px; }
 }
 @keyframes sheetUp { from { transform:translateY(100%); } }

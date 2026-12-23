@@ -114,7 +114,7 @@ function saveCleared() { try { localStorage.setItem("dusk-levels", JSON.stringif
 const J = JOURNEY ? Journey() : { measure() {}, go() {}, xp() {}, mark() {}, index: () => 0 };
 
 function Journey() {
-  const hudOl = $(".hud-lv"), xpFill = $(".hud-xp i"), me = $(".hud-me");
+  const hudOl = $(".hud-lv"), xpFill = $(".hud-xp i");
   const layers = $$(".sky-l"), starsEl = $$(".stars"), planet = $(".planet"), comet = $(".comet"), pars = $$(".par");
   const track = document.createElement("div"); track.className = "track"; track.setAttribute("aria-hidden", "true"); document.body.appendChild(track);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -124,7 +124,7 @@ function Journey() {
   secs.forEach(s => s.classList.add("reveal"));
   const movers = secs.map(s => ({ s: s, copy: $(".copy", s), stage: $(".stage, .hero-media", s), last: {} }));
   const PL = .1; // a short plateau at each level, then the road to the next one
-  let W = innerWidth, vh = innerHeight, slot = 360, L = 0, T = 0, vel = 0, raf = 0, lastT = 0, pillX = [], tw = null, idleT = 0, lastY = scrollY, dir = 1;
+  let W = innerWidth, vh = innerHeight, slot = 360, L = 0, T = 0, vel = 0, raf = 0, lastT = 0, tw = null, idleT = 0, lastY = scrollY, dir = 1;
 
   function fromScroll(y) {
     const s = clamp(y / slot, 0, N - 1), i = Math.floor(s), f = s - i;
@@ -135,8 +135,6 @@ function Journey() {
   function measure() {
     W = innerWidth; vh = innerHeight; slot = Math.round(clamp(vh * .5, 300, 460));
     track.style.height = (vh + (N - 1) * slot) + "px";
-    const hr = $(".hud").getBoundingClientRect();
-    pillX = pills.map(a => { const r = a.getBoundingClientRect(); return r.left + r.width / 2 - hr.left; });
     drawLands();
     kick();
   }
@@ -220,9 +218,6 @@ function Journey() {
       put(m, "c", m.copy, "translate3d(" + (d * W * 1.05).toFixed(1) + "px," + (a * 30).toFixed(1) + "px,0)", op);
       put(m, "s", m.stage, "perspective(1600px) translate3d(" + (d * W * .8).toFixed(1) + "px," + (a * 60).toFixed(1) + "px,0) rotateY(" + (-d * 18).toFixed(2) + "deg) scale(" + (1 - a * .12).toFixed(4) + ")", op);
     });
-    // the little planet in the HUD hops from level to level
-    pillX = pills.map(a => a.offsetLeft + a.offsetWidth / 2 + hudOl.offsetLeft);
-    if (pillX.length) { const i0 = Math.floor(clamp(L, 0, N - 1)), i1 = Math.min(N - 1, i0 + 1), x = pillX[i0] + (pillX[i1] - pillX[i0]) * (L - i0); me.style.transform = "translate(" + x.toFixed(1) + "px," + (-hop * 9).toFixed(1) + "px) rotate(" + (fr * 360).toFixed(0) + "deg)"; }
     setActive(clamp(Math.round(L), 0, N - 1));
   }
   function setActive(i) {
@@ -305,17 +300,29 @@ function Journey() {
   return { measure: measure, go: go, xp: xp, mark: mark, index: () => Math.round(T) };
 }
 
-/* ---------------- the hero's video: plays on its own, pauses when out of sight or when asked ---------------- */
+/* ---------------- the videos: muted loops that play on their own; if the phone refuses (Low Power Mode), the first touch or scroll starts them ---------------- */
+const refused = new Set();
+function playVid(v) { v.muted = true; v.loop = true; const p = v.play(); if (p && p.then) p.then(() => refused.delete(v), () => { refused.add(v); armRetry(); }); }
+let armed = false;
+function armRetry() {
+  if (armed) return; armed = true;
+  const evs = ["touchstart", "touchend", "click", "scroll", "keydown"];
+  const retry = () => {
+    if (!refused.size) { evs.forEach(e => removeEventListener(e, retry, true)); armed = false; return; }
+    refused.forEach(v => { if (v.dataset.want !== "0" && v.dataset.seen !== "0") { const p = v.play(); if (p && p.then) p.then(() => { refused.delete(v); if (!refused.size) { evs.forEach(e => removeEventListener(e, retry, true)); armed = false; } }, () => {}); } });
+  };
+  evs.forEach(e => addEventListener(e, retry, { capture: true, passive: true }));
+}
 const heroVid = (function hero() {
   const v = $(".hero-vid"), b = $(".vid-btn"); if (!v) return { here() {} };
-  let wantPlay = !reduce, here = true;
+  let wantPlay = true, here = true; // a short muted clip of the app: it always loops, the button pauses it
   const sync = () => { $("use", b).setAttribute("href", v.paused ? "#i-play" : "#i-pause"); b.setAttribute("aria-label", v.paused ? "Play the video" : "Pause the video"); };
   b.hidden = false;
-  if (!wantPlay) v.pause();
   v.addEventListener("play", sync); v.addEventListener("pause", sync); sync();
-  b.addEventListener("click", () => { wantPlay = v.paused; if (wantPlay) v.play().catch(() => {}); else v.pause(); });
-  new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || !here) v.pause(); else if (wantPlay) v.play().catch(() => {}); })).observe(v);
-  return { here(h) { here = h; if (!h) v.pause(); else if (wantPlay) v.play().catch(() => {}); } };
+  b.addEventListener("click", () => { wantPlay = v.paused; v.dataset.want = wantPlay ? "1" : "0"; if (wantPlay) playVid(v); else v.pause(); });
+  if (wantPlay) playVid(v);
+  new IntersectionObserver(es => es.forEach(e => { v.dataset.seen = e.isIntersecting && here ? "1" : "0"; if (!e.isIntersecting || !here) v.pause(); else if (wantPlay) playVid(v); })).observe(v);
+  return { here(h) { here = h; v.dataset.seen = h ? "1" : "0"; if (!h) v.pause(); else if (wantPlay) playVid(v); } };
 })();
 enter.top = () => heroVid.here(true); leave.top = () => heroVid.here(false);
 if (JOURNEY && activeId && activeId !== "top") heroVid.here(false);
@@ -498,7 +505,7 @@ function wiggle() {
   const hints = Hints("wiggle", desk);
   const NOTE = "Thursday\n- call the printer about the posters\n- bring the hard drive\n\nLucía wrote: ¿Nos vemos el jueves a las diez? Llevo los archivos finales.\n\nMy reply: ";
   const note = Notepad("Notes.txt - Notepad", NOTE);
-  note.el.style.left = "4%"; note.el.style.top = "9%"; note.el.style.width = "min(380px,46%)";
+  note.el.style.left = "4%"; note.el.style.top = "max(9%, 62px)"; note.el.style.width = "min(380px,46%)";
   desk.appendChild(note.el);
   const SENT = [
     { es: "¿Nos vemos el jueves a las diez?", en: "Shall we meet on Thursday at ten?", he: "נתראה ביום חמישי בעשר?", de: "Sehen wir uns am Donnerstag um zehn?" },
@@ -762,7 +769,7 @@ function ring() {
   const hints = Hints("ring", desk);
   const DOC = "Field notes, 22 Dec\n\nThe light goes orange first, then pink, then that blue that only lasts ten minutes. I keep meaning to photograph it and never do.\n\nTomorrow: leave at four, take the small camera.";
   const note = Notepad("Field notes.txt - Notepad", DOC, "ring-np");
-  note.el.style.left = "6%"; note.el.style.top = "9%"; note.el.style.width = "min(440px,60%)";
+  note.el.style.left = "6%"; note.el.style.top = "max(9%, 62px)"; note.el.style.width = "min(440px,60%)";
   desk.appendChild(note.el);
   (function () { const ph = "that blue that only lasts ten minutes", i = DOC.indexOf(ph); requestAnimationFrame(() => note.preselect(i, i + ph.length)); })();
   const ES = { "The light goes orange first, then pink, then that blue that only lasts ten minutes.": "La luz se vuelve naranja primero, luego rosa, luego ese azul que solo dura diez minutos.",
@@ -1049,7 +1056,7 @@ function taskbar() {
   stage.prepend(desk);
   const hints = Hints("taskbar", desk);
   const note = Notepad("Reply.txt - Notepad", "Hi Noa,\n\nHere's the link for tomorrow: ", "tb-np");
-  note.el.style.left = "5%"; note.el.style.top = "12%"; note.el.style.width = "min(360px,48%)"; $(".np-body", note.el).style.height = "160px";
+  note.el.style.left = "5%"; note.el.style.top = "max(12%, 62px)"; note.el.style.width = "min(360px,48%)"; $(".np-body", note.el).style.height = "160px";
   const card = frag('<div class="setcard"><p>Where they sit</p><div class="seg" role="group" aria-label="Where the buttons sit"><button type="button" aria-pressed="false" data-where="corner">Corner</button><button type="button" aria-pressed="true" data-where="next">Next to apps</button></div><p>Your latest copies wait beside them.</p></div>');
   desk.append(note.el, card);
   const bar = Taskbar(desk, {
@@ -1194,6 +1201,8 @@ function pairo() {
 /* ================= phones and small screens: send the link to a PC, swipe the cards ================= */
 (function simple() {
   const SITE = "https://roninkray.github.io/dusk/";
+  // the planet rises behind the video (a fixed planet floated behind the buttons and read as a blotch)
+  if (!JOURNEY) { const pl = $(".world .planet"), hm = $(".hero-media"); if (pl && hm) hm.insertBefore(pl, hm.firstChild); }
   const toast = $(".m-toast"); let toastT = 0;
   function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("on"), 2600); }
   function copy() {
@@ -1212,7 +1221,7 @@ function pairo() {
   function dot() { const i = Math.round(cards.scrollLeft / Math.max(1, list[0].offsetWidth + 14)); dots.forEach((d, j) => d.classList.toggle("on", j === clamp(i, 0, dots.length - 1))); }
   cards.addEventListener("scroll", () => requestAnimationFrame(dot), { passive: true }); dot();
   if (window.IntersectionObserver) {
-    const io = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target); if (!v) return; if (e.isIntersecting && e.intersectionRatio > .6 && !reduce) v.play().catch(() => {}); else v.pause(); }), { threshold: [0, .6, 1] });
+    const io = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target); if (!v) return; const on = e.isIntersecting && e.intersectionRatio > .5; v.dataset.seen = on ? "1" : "0"; if (on) playVid(v); else v.pause(); }), { threshold: [0, .5, 1] });
     list.forEach(c => io.observe(c));
   }
 })();
@@ -1229,7 +1238,7 @@ if (QUOTES.length) {
   const dlg = $("#tip"), kofi = $(".kofi", dlg), crop = $(".kofi-crop", dlg), reveal = $("[data-reveal]", dlg);
   let opener = null, frame = null, loads = 0;
   $$("[data-support]").forEach(a => { a.href = TIP_URL; });
-  const fit = () => { if (!kofi.hidden) crop.style.setProperty("--k", Math.min(1, (kofi.clientWidth || 324) / 324).toFixed(4)); };
+  const fit = () => { if (!kofi.hidden) crop.style.setProperty("--k", Math.min(1, (crop.clientWidth || 324) / 324).toFixed(4)); }; // the crop is 324 px of Ko-fi's panel, drawn at the crop's width
   addEventListener("resize", fit);
   function showKofi() {
     kofi.hidden = false; reveal.hidden = true; fit();
