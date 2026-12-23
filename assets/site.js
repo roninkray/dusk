@@ -79,7 +79,8 @@ const PDF = '<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M6 2h26l14 14v
 const PIC = n => "url(assets/pic-" + n + ".jpg)";
 const TILES = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:1.7"><rect x="4.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8"/></svg>';
 
-/* ================= the sky, the parts rising in, the rail ================= */
+/* ================= the world: a dusk sky, stars, the planet, hills and a city; a camera that travels from level to level ================= */
+const JOURNEY = root.classList.contains("journey");
 const SKY = [["#2a2f6e", "#6d4a92", "#f08f7e"], ["#1d2160", "#4b3683", "#c8657f"], ["#12164a", "#2b2568", "#7a4683"], ["#080b26", "#141640", "#33285c"]];
 const hex2 = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
 function mix(a, b, t) { const x = hex2(a), y = hex2(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
@@ -88,126 +89,275 @@ function skyAt(p) { const q = clamp(p, 0, 1) * (SKY.length - 1), k = Math.min(Ma
   let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   $$(".stars").forEach((host, j) => { let h = ""; for (let i = 0; i < (j ? 70 : 90); i++) { const z = rnd(); h += '<i style="left:' + (rnd() * 100).toFixed(2) + "%;top:" + (rnd() * 100).toFixed(2) + "%;opacity:" + (0.25 + z * 0.75).toFixed(2) + ";transform:scale(" + (0.5 + z).toFixed(2) + ')"></i>'; } host.innerHTML = h; });
 })();
-// a title's words, each in its own mask
+// a title's words, each in its own mask (the DUSK wordmark rises as one word)
 $$("[data-split]").forEach(h => {
   let i = 0; const parts = [];
-  h.childNodes.forEach(n => { if (n.nodeType === 3) n.textContent.split(/( +)/).forEach(w => { if (!w) return; parts.push(/^ +$/.test(w) ? " " : '<span class="w"><span style="--i:' + (i++) + '">' + esc(w) + "</span></span>"); }); else parts.push(n.outerHTML); });
+  h.childNodes.forEach(n => {
+    if (n.nodeType === 3) n.textContent.split(/( +)/).forEach(w => { if (!w) return; parts.push(/^ +$/.test(w) ? " " : '<span class="w"><span style="--i:' + (i++) + '">' + esc(w) + "</span></span>"); });
+    else parts.push('<span class="w"><span style="--i:' + (i++) + '">' + n.outerHTML + "</span></span>");
+  });
   h.innerHTML = parts.join("");
 });
 
-const secs = $$(".sec"), rail = $(".rail"), railOl = $("ol", rail), railFill = $(".rail-fill", rail), railNow = $(".rail-now", rail), railNowB = $("b", railNow);
-const layers = $$(".sky-l"), starsEl = $$(".stars"), planet = $(".planet");
-railOl.innerHTML = secs.map((s, i) => '<li><a href="#' + s.id + '" data-i="' + i + '"><span>' + esc(s.dataset.name) + "</span><i></i></a></li>").join("");
-const ticks = $$("a", railOl);
-secs.forEach(s => s.classList.add("reveal"));
-const movers = secs.map(s => ({ copy: $(".copy", s), stage: $(".stage, .hero-media", s), last: ["", "", "", ""] }));
-let railT = 0, geo = [], vh = innerHeight, maxY = 1, wide = innerWidth > 900, activeId = null, tickTop = [];
+const secs = $$(".levels > .sec"), N = secs.length, live = $("#live");
 const enter = {}, leave = {};
-function measure() {
-  vh = innerHeight; wide = innerWidth > 900;
-  maxY = Math.max(1, root.scrollHeight - vh);
-  geo = secs.map(s => ({ top: s.offsetTop, h: s.offsetHeight }));
-  const rh = rail.offsetHeight;
-  tickTop = geo.map(g => clamp(g.top / maxY, 0, 1) * rh);
-  ticks.forEach((a, i) => { a.parentNode.style.top = tickTop[i] + "px"; });
-  queue();
-}
-function setActive(i) {
-  const id = secs[i].id; if (id === activeId) return;
-  const old = activeId; activeId = id;
-  ticks.forEach((a, j) => { if (j === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); a.classList.toggle("past", j < i); });
-  root.style.setProperty("--tint", secs[i].dataset.tint || "#FFD2A6");
-  railNowB.textContent = secs[i].dataset.name; railNowB.classList.remove("swap"); void railNowB.offsetWidth; railNowB.classList.add("swap");
-  railNow.classList.add("show"); clearTimeout(railT); railT = setTimeout(() => railNow.classList.remove("show"), 1900);
-  if (old && leave[old]) leave[old]();
-  if (enter[id]) enter[id]();
-}
-const ease = t => 1 - Math.pow(1 - t, 3);
-function put(el, slot, m, tr, op) { // only touch the style when it changed
-  if (!el) return;
-  if (m.last[slot] !== tr) { el.style.transform = tr; m.last[slot] = tr; }
-  if (m.last[slot + 2] !== op) { el.style.opacity = op; m.last[slot + 2] = op; }
-}
-let queued = false, topScrolled = null; const topBar = $(".top");
-function queue() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
-function frame() {
-  queued = false;
-  const y = scrollY, P = clamp(y / maxY, 0, 1);
-  const sc = y > 12; if (sc !== topScrolled) { topScrolled = sc; topBar.classList.toggle("scrolled", sc); }
-  // the sky darkens through three layers; the stars come out and drift, the planet sets
-  const q = P * 3;
-  layers.forEach((l, i) => { l.style.opacity = clamp(q - i, 0, 1).toFixed(3); });
-  starsEl[0].style.opacity = P.toFixed(3); starsEl[0].style.transform = "translate3d(0," + (-y * .035).toFixed(1) + "px,0)";
-  starsEl[1].style.opacity = (P * .8).toFixed(3); starsEl[1].style.transform = "translate3d(0," + (-y * .015).toFixed(1) + "px,0)";
-  planet.style.transform = "translate(" + (-50 - P * 14).toFixed(2) + "%," + (-64 + P * 58).toFixed(2) + "%) rotate(" + (P * -12).toFixed(2) + "deg)";
-  railFill.style.transform = wide ? "scaleY(" + P.toFixed(4) + ")" : "scaleX(" + P.toFixed(4) + ")";
-  // each part: rises in from the dusk, rests, and sinks back as you move on
-  let best = 0, bestV = -1;
-  geo.forEach((g, i) => {
-    const topV = g.top - y, botV = g.top + g.h - y, m = movers[i];
-    const vis = Math.min(botV, vh) - Math.max(topV, 0); if (vis > bestV) { bestV = vis; best = i; }
-    const t = clamp((vh - topV) / (vh * .75), 0, 1), u = clamp((vh * .75 - botV) / (vh * .75), 0, 1);
-    const s = secs[i];
-    if (t > .3 && u < 1) s.classList.add("in"); else if (t === 0 || u >= 1) s.classList.remove("in");
-    if (reduce || i === 0 && y < 2) { put(m.stage, 0, m, "", t > 0 && u < 1 ? "" : "0"); put(m.copy, 1, m, "", ""); return; }
-    if (t < 1) {
-      const e = ease(t);
-      if (wide) put(m.stage, 0, m, "perspective(1400px) translate3d(0," + ((1 - e) * 130).toFixed(1) + "px,0) rotateX(" + ((1 - e) * 11).toFixed(2) + "deg) scale(" + (.86 + .14 * e).toFixed(4) + ")", (.1 + .9 * e).toFixed(3));
-      else put(m.stage, 0, m, "translate3d(0," + ((1 - e) * 50).toFixed(1) + "px,0)", (.2 + .8 * e).toFixed(3));
-      put(m.copy, 1, m, "translate3d(0," + ((1 - e) * (wide ? 70 : 30)).toFixed(1) + "px,0)", e.toFixed(3));
-    } else if (u > 0) {
-      const e = u * u;
-      if (wide) put(m.stage, 0, m, "perspective(1400px) translate3d(0," + (-e * 90).toFixed(1) + "px,0) rotateX(" + (-e * 7).toFixed(2) + "deg) scale(" + (1 - .1 * e).toFixed(4) + ")", (1 - .85 * e).toFixed(3));
-      else put(m.stage, 0, m, "translate3d(0," + (-e * 30).toFixed(1) + "px,0)", (1 - .7 * e).toFixed(3));
-      put(m.copy, 1, m, "translate3d(0," + (-e * (wide ? 50 : 20)).toFixed(1) + "px,0)", (1 - e).toFixed(3));
-    } else { put(m.stage, 0, m, "", ""); put(m.copy, 1, m, "", ""); }
-  });
-  setActive(best);
-  if (wide) railNow.style.transform = "translateY(" + tickTop[best] + "px)";
-}
-addEventListener("scroll", queue, { passive: true });
-addEventListener("resize", measure);
-if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(document.body);
-addEventListener("load", measure);
-measure();
-secs[0].classList.add("in");
+let activeId = null, camP = 0; // camP: 0 at the start, 1 at Get Dusk (Pick a colour reads the sky there)
+const nameHTML = s => s.id === "get" ? 'Get <span class="dusk">Dusk</span>' : esc(s.dataset.name);
+const SVGU = n => '<svg class="ico" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 
-function goTo(i) {
-  i = clamp(i, 0, secs.length - 1);
-  scrollTo({ top: geo[i] ? geo[i].top : secs[i].offsetTop, behavior: reduce ? "auto" : "smooth" });
-  history.replaceState(null, "", "#" + secs[i].id);
+/* ---------- levels cleared: remembered on this browser, shown in the HUD ---------- */
+const PLAY = ["wiggle", "ring", "taskbar", "pairo"];
+const cleared = (function () { try { return JSON.parse(localStorage.getItem("dusk-levels") || "{}") || {}; } catch (e) { return {}; } })();
+const steps = {}; // id -> [done, total], for the XP bar
+function saveCleared() { try { localStorage.setItem("dusk-levels", JSON.stringify(cleared)); } catch (e) {} }
+
+const J = JOURNEY ? Journey() : { measure() {}, go() {}, xp() {}, mark() {}, index: () => 0 };
+
+function Journey() {
+  const hudOl = $(".hud-lv"), xpFill = $(".hud-xp i"), me = $(".hud-me");
+  const layers = $$(".sky-l"), starsEl = $$(".stars"), planet = $(".planet"), comet = $(".comet"), pars = $$(".par");
+  const track = document.createElement("div"); track.className = "track"; track.setAttribute("aria-hidden", "true"); document.body.appendChild(track);
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  hudOl.innerHTML = secs.map((s, i) => '<li><a href="#' + s.id + '" data-lv="' + i + '" style="--tint:' + s.dataset.tint + '">' + SVGU(s.dataset.icon) +
+    '<span class="hl-n">' + esc(s.dataset.short) + '</span><span class="sr-only">' + (i > 0 && i < N - 1 ? ", level " + i : "") + '</span><b class="hl-ok" aria-hidden="true">' + SVGU("check") + "</b></a></li>").join("");
+  const pills = $$("a", hudOl);
+  secs.forEach(s => s.classList.add("reveal"));
+  const movers = secs.map(s => ({ s: s, copy: $(".copy", s), stage: $(".stage, .hero-media", s), last: {} }));
+  const PL = .1; // a short plateau at each level, then the road to the next one
+  let W = innerWidth, vh = innerHeight, slot = 360, L = 0, T = 0, vel = 0, raf = 0, lastT = 0, pillX = [], tw = null, idleT = 0, lastY = scrollY, dir = 1;
+
+  function fromScroll(y) {
+    const s = clamp(y / slot, 0, N - 1), i = Math.floor(s), f = s - i;
+    if (i >= N - 1 || f <= PL) return i;
+    if (f >= 1 - PL) return i + 1;
+    const t = (f - PL) / (1 - 2 * PL); return i + t * t * (3 - 2 * t);
+  }
+  function measure() {
+    W = innerWidth; vh = innerHeight; slot = Math.round(clamp(vh * .5, 300, 460));
+    track.style.height = (vh + (N - 1) * slot) + "px";
+    const hr = $(".hud").getBoundingClientRect();
+    pillX = pills.map(a => { const r = a.getBoundingClientRect(); return r.left + r.width / 2 - hr.left; });
+    drawLands();
+    kick();
+  }
+  // hills, a city and the near ground, wide enough for the whole road, each moving at its own depth
+  let landsW = 0;
+  function drawLands() {
+    if (Math.abs(landsW - W) < 2 && pars[0].firstChild) return; landsW = W;
+    let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    pars.forEach(p => {
+      const k = +p.dataset.k, kind = p.dataset.kind, w = Math.ceil(W * (1.25 + k * (N - 1))), h = Math.round(vh * (kind === "far" ? .42 : kind === "city" ? .3 : .13));
+      let svg = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none">';
+      if (kind === "far") {
+        [[.35, "rgba(70,48,130,.42)", 180], [.6, "rgba(44,30,96,.6)", 120]].forEach(r => {
+          let d = "M0 " + h; for (let x = 0; x <= w + r[2]; x += r[2]) { const y = h * (1 - r[0] - rnd() * r[0] * .9); d += " L" + x + " " + y.toFixed(1); }
+          svg += '<path d="' + d + " L" + (w + r[2]) + " " + h + 'z" fill="' + r[1] + '" stroke-linejoin="round"/>';
+        });
+      } else if (kind === "city") {
+        let x = 0, b = "", win = "";
+        while (x < w) {
+          const bw = 26 + rnd() * 64, bh = h * (.25 + rnd() * .75), gap = rnd() < .25 ? 30 + rnd() * 120 : 2 + rnd() * 6;
+          b += '<rect x="' + x.toFixed(1) + '" y="' + (h - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2"/>';
+          if (rnd() < .2) b += '<rect x="' + (x + bw / 2 - 1).toFixed(1) + '" y="' + (h - bh - 14).toFixed(1) + '" width="2" height="14"/>';
+          for (let wy = h - bh + 8; wy < h - 6; wy += 11) for (let wx = x + 5; wx < x + bw - 6; wx += 9) if (rnd() < .13) win += '<rect x="' + wx.toFixed(1) + '" y="' + wy.toFixed(1) + '" width="3" height="4"/>';
+          x += bw + gap;
+        }
+        svg += '<g fill="#1a1540" opacity=".92">' + b + '</g><g fill="#FFD79A" opacity=".55">' + win + "</g>";
+      } else {
+        let d = "M0 " + h; for (let x = 0; x <= w + 240; x += 240) d += " Q" + (x + 120) + " " + (h * (.18 + rnd() * .3)).toFixed(1) + " " + (x + 240) + " " + (h * (.35 + rnd() * .2)).toFixed(1);
+        svg += '<path d="' + d + " L" + (w + 240) + " " + h + 'z" fill="#120f31"/>';
+      }
+      p.innerHTML = svg + "</svg>";
+      p.style.width = w + "px";
+      if (kind === "near") secs.forEach((s, i) => { // a beacon at each stop on the road
+        const b = document.createElement("i"); b.className = "beacon"; b.dataset.lv = i; b.style.left = (i * W * k + W * .4) + "px"; b.style.setProperty("--tint", s.dataset.tint); p.appendChild(b);
+      });
+    });
+    beacons();
+  }
+  function beacons() { $$(".beacon").forEach(b => { const s = secs[+b.dataset.lv]; b.classList.toggle("done", !!cleared[s.id]); b.classList.toggle("now", s.id === activeId); }); }
+
+  function jump() { T = L = fromScroll(scrollY); vel = 0; render(); }
+  function kick() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(frame); } }
+  function frame(now) {
+    raf = 0;
+    const dt = Math.min(.05, Math.max(.001, (now - lastT) / 1000)); lastT = now;
+    T = fromScroll(scrollY);
+    const prev = L;
+    if (reduce) L = Math.round(T);
+    else { L += (T - L) * (1 - Math.exp(-dt * 9)); if (Math.abs(T - L) < .002) L = T; }
+    vel = (L - prev) / dt;
+    render();
+    if (L !== T || Math.abs(vel) > .002) kick();
+  }
+  function put(m, key, el, tr, op, vis) {
+    if (!el) return;
+    if (m.last[key + "t"] !== tr) { el.style.transform = tr; m.last[key + "t"] = tr; }
+    if (m.last[key + "o"] !== op) { el.style.opacity = op; m.last[key + "o"] = op; }
+  }
+  function render() {
+    const P = L / (N - 1); camP = P;
+    const q = P * 3;
+    layers.forEach((l, i) => { l.style.opacity = clamp(q - i, 0, 1).toFixed(3); });
+    const fr = L - Math.floor(L), hop = Math.sin(Math.PI * fr);
+    starsEl[0].style.opacity = (.15 + P * .85).toFixed(3); starsEl[0].style.transform = "translate3d(" + (-L * W * .03).toFixed(1) + "px,0,0)";
+    starsEl[1].style.opacity = (.1 + P * .7).toFixed(3); starsEl[1].style.transform = "translate3d(" + (-L * W * .015).toFixed(1) + "px,0,0)";
+    planet.style.transform = "translate(" + (-50 - P * 60).toFixed(2) + "%," + (-62 + P * 40).toFixed(2) + "%) rotate(" + (P * -14).toFixed(2) + "deg)";
+    pars.forEach(p => { const k = +p.dataset.k; p.style.transform = "translate3d(" + (-L * W * k).toFixed(1) + "px," + (hop * 26 * k).toFixed(1) + "px,0)"; });
+    // a comet crosses the sky while you travel
+    const sp = Math.min(1, Math.abs(vel) * .9);
+    comet.style.opacity = (sp * hop).toFixed(3);
+    comet.style.transform = "translate3d(" + ((vel >= 0 ? .92 - fr * .75 : .17 + (1 - fr) * .75) * W).toFixed(0) + "px," + (vh * (.16 + fr * .05)).toFixed(0) + "px,0) rotate(" + (vel >= 0 ? -8 : 188) + "deg) scaleX(" + (.4 + sp).toFixed(2) + ")";
+    movers.forEach((m, i) => {
+      const d = i - L, a = Math.abs(d), s = m.s;
+      const vis = a < 1.02;
+      if (m.last.vis !== vis) { s.style.visibility = vis ? "" : "hidden"; m.last.vis = vis; }
+      const isIn = a < .35; if (isIn) s.classList.add("in"); else if (a > .75) s.classList.remove("in");
+      const inert = a > .5; if (m.last.inert !== inert) { s.inert = inert; m.last.inert = inert; }
+      if (!vis) return;
+      if (reduce || a < .0006) { put(m, "c", m.copy, "", ""); put(m, "s", m.stage, "", ""); return; } // at rest: no transform at all (the playgrounds measure the pointer)
+      const op = clamp(1 - a * 1.15, 0, 1).toFixed(3);
+      put(m, "c", m.copy, "translate3d(" + (d * W * 1.05).toFixed(1) + "px," + (a * 30).toFixed(1) + "px,0)", op);
+      put(m, "s", m.stage, "perspective(1600px) translate3d(" + (d * W * .8).toFixed(1) + "px," + (a * 60).toFixed(1) + "px,0) rotateY(" + (-d * 18).toFixed(2) + "deg) scale(" + (1 - a * .12).toFixed(4) + ")", op);
+    });
+    // the little planet in the HUD hops from level to level
+    pillX = pills.map(a => a.offsetLeft + a.offsetWidth / 2 + hudOl.offsetLeft);
+    if (pillX.length) { const i0 = Math.floor(clamp(L, 0, N - 1)), i1 = Math.min(N - 1, i0 + 1), x = pillX[i0] + (pillX[i1] - pillX[i0]) * (L - i0); me.style.transform = "translate(" + x.toFixed(1) + "px," + (-hop * 9).toFixed(1) + "px) rotate(" + (fr * 360).toFixed(0) + "deg)"; }
+    setActive(clamp(Math.round(L), 0, N - 1));
+  }
+  function setActive(i) {
+    const s = secs[i], id = s.id; if (id === activeId) return;
+    const old = activeId; activeId = id;
+    pills.forEach((a, j) => { if (j === i) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current"); a.classList.toggle("past", j < i); });
+    root.style.setProperty("--tint", s.dataset.tint || "#FFD2A6");
+    root.classList.toggle("at-start", i === 0);
+    if (old !== null) live.textContent = (i > 0 && i < N - 1 ? "Level " + i + " of 4: " : "") + s.dataset.name;
+    if (old !== null && history.replaceState) history.replaceState(null, "", i ? "#" + id : location.pathname + location.search);
+    beacons();
+    if (old && leave[old]) leave[old]();
+    if (enter[id]) enter[id]();
+  }
+
+  /* ---------- the road: native scroll is the truth; after a pause it settles on a level ---------- */
+  const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function stopTween() { if (tw) { cancelAnimationFrame(tw.raf); tw = null; } }
+  function tweenTo(y, dur) {
+    stopTween(); clearTimeout(idleT);
+    const from = scrollY; if (Math.abs(y - from) < 1) return;
+    if (reduce) { scrollTo(0, y); return; }
+    tw = { from: from, to: y, t0: performance.now(), dur: dur };
+    const st = now => { if (!tw) return; const t = clamp((now - tw.t0) / tw.dur, 0, 1); scrollTo(0, Math.round(tw.from + (tw.to - tw.from) * easeIO(t))); if (t < 1) tw.raf = requestAnimationFrame(st); else tw = null; };
+    tw.raf = requestAnimationFrame(st);
+  }
+  function settle() {
+    const s = scrollY / slot, i = Math.floor(s), f = s - i;
+    if (i >= N - 1 || f < .003 || f > .997) return;
+    tweenTo((dir >= 0 ? (f > PL ? i + 1 : i) : (f < 1 - PL ? i : i + 1)) * slot, 460);
+  }
+  addEventListener("scroll", () => {
+    const y = scrollY;
+    if (!tw) { if (y !== lastY) dir = y > lastY ? 1 : -1; clearTimeout(idleT); idleT = setTimeout(settle, 150); }
+    lastY = y; kick();
+  }, { passive: true });
+  ["wheel", "touchstart", "pointerdown"].forEach(ev => addEventListener(ev, () => { if (tw) { stopTween(); } }, { passive: true }));
+  function go(i, how) {
+    i = clamp(i, 0, N - 1);
+    const cur = Math.round(L);
+    tweenTo(i * slot, 420 + 170 * Math.min(4, Math.abs(i - cur)));
+    if (how === "focus") { const h = $("h1,h2", secs[i]); setTimeout(() => { h.tabIndex = -1; h.focus({ preventScroll: true }); }, reduce ? 0 : 500); }
+  }
+  hudOl.addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); go(+a.dataset.lv, e.detail === 0 ? "focus" : null); });
+  $$('a[href^="#"]').forEach(a => { if (a.closest(".hud")) return; const i = secs.findIndex(s => "#" + s.id === a.getAttribute("href")); if (i < 0) return; a.addEventListener("click", e => { e.preventDefault(); go(i, e.detail === 0 || a.classList.contains("skip") ? "focus" : null); }); });
+  const typing = t => t && t.closest && t.closest("input,textarea,select,video,[contenteditable],[role=slider],[data-nokeys],.ring");
+  document.addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (document.querySelector("dialog[open]") || typing(e.target)) return;
+    const k = e.key, cur = Math.round(T);
+    if (k === " " && e.target.closest && e.target.closest("a,button,summary,label")) return;
+    let to = null;
+    if (k === "ArrowDown" || k === "ArrowRight" || k === "PageDown" || (k === " " && !e.shiftKey)) to = cur + 1;
+    else if (k === "ArrowUp" || k === "ArrowLeft" || k === "PageUp" || (k === " " && e.shiftKey)) to = cur - 1;
+    else if (k === "Home") to = 0; else if (k === "End") to = N - 1;
+    if (to === null || e.shiftKey && k !== " ") return;
+    e.preventDefault(); go(to);
+  });
+  addEventListener("resize", () => { const i = Math.round(L); measure(); scrollTo(0, i * slot); lastY = scrollY; jump(); });
+  // start where the address says (#ring …), without travelling there
+  const h0 = secs.findIndex(s => "#" + s.id === location.hash);
+  measure();
+  if (h0 > 0) scrollTo(0, h0 * slot);
+  lastY = scrollY; jump();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => measure());
+  addEventListener("load", () => measure());
+  function xp() {
+    let d = 0, t = 0; PLAY.forEach(id => { const s = steps[id]; if (s) { d += s[0]; t += s[1]; } });
+    xpFill.style.transform = "scaleX(" + (t ? d / t : 0).toFixed(3) + ")";
+    $(".hud-xp").title = d + " of " + t + " steps";
+  }
+  function mark(id, fresh) {
+    const a = pills[secs.findIndex(s => s.id === id)]; if (!a) return;
+    a.classList.add("done"); if (fresh) { a.classList.remove("hl-pop"); void a.offsetWidth; a.classList.add("hl-pop"); }
+    beacons();
+    const n = PLAY.filter(x => cleared[x]).length, g = $(".get-score");
+    g.hidden = false; g.textContent = n === 4 ? "You cleared all four levels. You already know your way around." : "You cleared " + n + " of 4 levels.";
+  }
+  PLAY.forEach(id => { if (cleared[id]) mark(id); });
+  return { measure: measure, go: go, xp: xp, mark: mark, index: () => Math.round(T) };
 }
-railOl.addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); goTo(+a.dataset.i); const h = $("h1,h2", secs[+a.dataset.i]); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
-const typing = t => t && t.closest && t.closest("input,textarea,select,video,[contenteditable],[role=slider],[data-nokeys]");
-document.addEventListener("keydown", e => {
-  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (document.querySelector("dialog[open]") || typing(e.target)) return;
-  const k = e.key; if (["ArrowDown", "PageDown", "ArrowUp", "PageUp"].indexOf(k) < 0) return;
-  const cur = Math.max(0, secs.findIndex(s => s.id === activeId)), r = secs[cur].getBoundingClientRect();
-  if (r.height > innerHeight + 4) return; // a tall part scrolls normally
-  e.preventDefault();
-  goTo(cur + (k === "ArrowDown" || k === "PageDown" ? 1 : -1));
-});
 
 /* ---------------- the hero's video: plays on its own, pauses when out of sight or when asked ---------------- */
-(function hero() {
-  const v = $(".hero-vid"), b = $(".vid-btn"); if (!v) return;
-  let wantPlay = !reduce;
+const heroVid = (function hero() {
+  const v = $(".hero-vid"), b = $(".vid-btn"); if (!v) return { here() {} };
+  let wantPlay = !reduce, here = true;
   const sync = () => { $("use", b).setAttribute("href", v.paused ? "#i-play" : "#i-pause"); b.setAttribute("aria-label", v.paused ? "Play the video" : "Pause the video"); };
   b.hidden = false;
   if (!wantPlay) v.pause();
   v.addEventListener("play", sync); v.addEventListener("pause", sync); sync();
   b.addEventListener("click", () => { wantPlay = v.paused; if (wantPlay) v.play().catch(() => {}); else v.pause(); });
-  new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) v.pause(); else if (wantPlay) v.play().catch(() => {}); })).observe(v);
+  new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || !here) v.pause(); else if (wantPlay) v.play().catch(() => {}); })).observe(v);
+  return { here(h) { here = h; if (!h) v.pause(); else if (wantPlay) v.play().catch(() => {}); } };
 })();
+enter.top = () => heroVid.here(true); leave.top = () => heroVid.here(false);
+if (JOURNEY && activeId && activeId !== "top") heroVid.here(false);
+
+/* ---------------- a level cleared: a short celebration, then the camera moves on by itself ---------------- */
+let buttonsDown = 0;
+document.addEventListener("pointerdown", e => { buttonsDown = e.buttons; }, true);
+document.addEventListener("pointerup", e => { buttonsDown = e.buttons; }, true);
+function whenIdle(f) { if (!buttonsDown) { f(); return; } const h = e => { if (e.buttons) return; document.removeEventListener("pointerup", h, true); setTimeout(f, 250); }; document.addEventListener("pointerup", h, true); }
+function levelCleared(id, wait) {
+  const fresh = !cleared[id]; cleared[id] = 1; saveCleared(); J.mark(id, true);
+  const i = secs.findIndex(s => s.id === id), s = secs[i], next = secs[i + 1];
+  // a way on that stays, under the hints
+  const box = $(".hints", s);
+  if (!$(".next-lv", s) && next) { const b = frag('<button type="button" class="btn btn-next next-lv"><span>Next: ' + nameHTML(next) + "</span>" + SVGU("arrow") + "</button>"); b.onclick = () => J.go(i + 1); box.after(b); }
+  if (!JOURNEY) return;
+  setTimeout(() => whenIdle(() => celebrate(i)), wait || 450);
+  void fresh;
+}
+function celebrate(i) {
+  const s = secs[i], next = secs[i + 1]; if (activeId !== s.id || !next) return;
+  const stage = $(".stage", s); $$(".lvl-win", s).forEach(x => x.remove());
+  let parts = ""; for (let k = 0; k < 14; k++) parts += '<i style="--a:' + (k * 360 / 14 + (k % 2) * 9) + "deg;--r:" + (90 + (k % 3) * 34) + 'px"></i>';
+  const w = frag('<div class="lvl-win" role="status"><div class="lw-burst" aria-hidden="true">' + parts + '</div><div class="lw-medal">' + SVGU("check") + "</div>" +
+    '<b>Level ' + i + ' complete</b><span>Next: ' + nameHTML(next) + '</span><div class="lw-bar" aria-hidden="true"><i></i></div><button type="button" class="lw-stay">Stay here</button></div>');
+  stage.appendChild(w);
+  const WAIT = reduce ? 1800 : 1500;
+  let t = 0, armed = false;
+  const off = () => { ["wheel", "keydown", "pointerdown"].forEach(ev => removeEventListener(ev, cancel, true)); };
+  const close = () => { off(); clearTimeout(t); w.classList.add("bye"); setTimeout(() => w.remove(), 400); };
+  function cancel(e) { if (!armed) return; if (e && e.type === "keydown" && e.key === "Enter" && document.activeElement === stay) return; close(); }
+  const stay = $(".lw-stay", w);
+  stay.addEventListener("click", close);
+  setTimeout(() => { armed = true; ["wheel", "keydown", "pointerdown"].forEach(ev => addEventListener(ev, cancel, true)); }, 0);
+  t = setTimeout(() => { off(); if (activeId === s.id) J.go(i + 1); setTimeout(close, 300); }, WAIT);
+  live.textContent = "Level " + i + " complete. Next: " + next.dataset.name + ".";
+}
 
 /* ---------------- hints: one step at a time, ticked off as you go ---------------- */
-const live = $("#live");
 function Hints(id, stage) {
   const box = $('[data-hints="' + id + '"]'), items = $$("li", box), n = $(".hints-n", box), done = {};
-  let items0 = items.slice();
-  if (touchy) items0 = items.filter(li => { if (li.hasAttribute("data-mouse-only")) { li.remove(); return false; } if (li.dataset.touch) li.textContent = li.dataset.touch; return true; });
-  items.length = 0; items0.forEach(li => items.push(li));
+  let allFired = false;
   const coach = frag('<div class="coach" aria-hidden="true">' + ico("hand") + "<span></span></div>");
   stage.appendChild(coach);
   let okT = 0;
@@ -222,7 +372,9 @@ function Hints(id, stage) {
       if (li === now) { li.classList.add("now"); seenNow = true; }
       else { li.classList.add("later"); if (seenNow && !nextSet) { li.classList.add("next"); nextSet = true; } }
     });
-    n.textContent = items.filter(li => done[li.dataset.step]).length + " / " + items.length;
+    const c = items.filter(li => done[li.dataset.step]).length;
+    n.textContent = c + " / " + items.length;
+    steps[id] = [c, items.length]; J.xp();
     box.classList.toggle("all", !now);
     return now;
   }
@@ -230,23 +382,24 @@ function Hints(id, stage) {
     coach.classList.add("swap");
     setTimeout(() => {
       $("span", coach).textContent = text; coach.classList.toggle("ok", !!ok);
-      $("use", coach).setAttribute("href", ok ? "#i-check" : "#i-hand");
+      $("use", coach) && $("use", coach).setAttribute("href", ok ? "#i-check" : "#i-hand");
       coach.classList.remove("swap", "gone");
     }, reduce ? 0 : 160);
   }
   const first = draw(); coachSay(first ? first.textContent : "");
   return {
-    done(k) {
+    done(k, wait) {
       if (done[k] || !items.some(li => li.dataset.step === k)) return;
       done[k] = true;
       const now = draw(k), li = items.find(x => x.dataset.step === k);
       const cheers = ["Nice.", "That's it.", "Yes!", "Good.", "Lovely."];
       coachSay(cheers[Object.keys(done).length % cheers.length], true);
       clearTimeout(okT);
-      okT = setTimeout(() => { if (now) coachSay(now.textContent); else { coachSay("You've got it. Keep playing.", true); okT = setTimeout(() => coach.classList.add("gone"), 2600); } }, 1300);
-      if (activeId === id) live.textContent = "Done: " + li.textContent + (now ? " Next: " + now.textContent : " All done here.");
+      okT = setTimeout(() => { if (now) coachSay(now.textContent); else { coachSay("Level cleared!", true); okT = setTimeout(() => coach.classList.add("gone"), 2400); } }, 1100);
+      if (activeId === id) live.textContent = "Done: " + li.textContent + (now ? " Next: " + now.textContent : "");
+      if (!now && !allFired) { allFired = true; levelCleared(id, wait); }
     },
-    reset() { Object.keys(done).forEach(k => delete done[k]); const f = draw(); coachSay(f ? f.textContent : ""); },
+    reset() { Object.keys(done).forEach(k => delete done[k]); allFired = false; const f = draw(); coachSay(f ? f.textContent : ""); },
     is: k => !!done[k]
   };
 }
@@ -334,7 +487,7 @@ PAIRO.add = (it) => { it.id = Math.random().toString(36).slice(2); it.at = it.at
 })();
 
 /* ================= the playgrounds, once we know which icons we have ================= */
-loadFluent().then(ok => { FLUENT = ok; root.classList.toggle("fluent", ok); wiggle(); ring(); taskbar(); pairo(); measure(); });
+if (JOURNEY) loadFluent().then(ok => { FLUENT = ok; root.classList.toggle("fluent", ok); wiggle(); ring(); taskbar(); pairo(); J.measure(); });
 
 /* ================= 1. The wiggle menu ================= */
 function wiggle() {
@@ -486,7 +639,6 @@ function wiggle() {
       const up = () => { holdPop = false; el.classList.remove("drag"); document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); };
       document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
     });
-    el.addEventListener("wheel", ev => { ev.preventDefault(); setSlim(el, (+el.getAttribute("aria-valuenow")) + (ev.deltaY < 0 ? 2 : -2), false); }, { passive: false });
     el.addEventListener("keydown", ev => { const d = { ArrowRight: 2, ArrowUp: 2, ArrowLeft: -2, ArrowDown: -2 }[ev.key]; if (d) { ev.preventDefault(); setSlim(el, (+el.getAttribute("aria-valuenow")) + d, false); } });
   }
   function wire(p) {
@@ -497,7 +649,7 @@ function wiggle() {
       const cl = e.target.closest("[data-clip]");
       if (cl) { if (e.target.closest(".go")) { chip(desk, at[0], at[1], "Opens in your browser"); return; } pasteText(cl.dataset.clip, at); hints.done("paste"); return; }
       const em = e.target.closest("[data-e]");
-      if (em) { pasteText(em.dataset.e, at); if (!emoSym) hints.done("emoji"); return; }
+      if (em) { pasteText(em.dataset.e, at); if (!emoSym) { hints.done("emoji"); later(420, readyTranslate); } return; }
       if (e.target.closest("[data-esearch]")) { const b = e.target.closest("[data-esearch]"); b.classList.toggle("on"); if (!b.classList.contains("on")) emoQuery = ""; drawEmoji(p); const i = $(".emo-q input", p); if (i) i.focus(); return; }
       if (e.target.closest("[data-esym]")) { emoSym = !emoSym; e.target.closest("[data-esym]").setAttribute("aria-pressed", emoSym); drawEmoji(p); return; }
       const ap = e.target.closest("[data-app]");
@@ -597,6 +749,8 @@ function wiggle() {
   document.addEventListener("pointerdown", e => { if (pop && !pop.contains(e.target) && !e.target.closest(".preview,.alt-btn")) { const inDesk = desk.contains(e.target); close({ at: inDesk ? rel(desk, e.clientX, e.clientY) : null, left: true, refocus: false }); } }, true);
   alt.addEventListener("click", e => { if (pop) { close({}); return; } open(desk.clientWidth * .66, desk.clientHeight * .06, e.detail === 0 || touchy); });
   note.ta.addEventListener("copy", () => { const t = note.sel().text.trim(); if (t) { const i = clips.findIndex(c => c.t === t); if (i >= 0) clips.splice(i, 1); clips.unshift({ t: t, fresh: true }); } });
+  // the next step is ready before you get there: Lucía's Spanish line is selected for Translate
+  function readyTranslate() { if (hints.is("translate") || pop) return; const t = SENT[0].es + " " + SENT[1].es, i = note.ta.value.indexOf(t); if (i >= 0) note.preselect(i, i + t.length); }
   leave.wiggle = () => close({ refocus: false });
 }
 
@@ -720,7 +874,7 @@ function ring() {
       case "Snip an area": { const f = frag('<div class="flash"></div>'), W = desk.clientWidth, H = desk.clientHeight, b = frag('<div class="snipbox"></div>');
         b.style.left = clamp(at[0] - 140, 8, W - 290) + "px"; b.style.top = clamp(at[1] - 90, 8, H - 190) + "px"; b.style.width = "280px"; b.style.height = "180px";
         desk.append(b); setTimeout(() => { desk.append(f); f.classList.add("go"); }, reduce ? 0 : 450); setTimeout(() => { b.remove(); f.remove(); say("Snipped. It's on your clipboard"); }, reduce ? 60 : 1000); break; }
-      case "Pick a colour": { const c = skyAt(clamp(scrollY / maxY, 0, 1))[1].toUpperCase(); say(c + " copied", c); break; }
+      case "Pick a colour": { const c = skyAt(camP)[1].toUpperCase(); say(c + " copied", c); break; }
       case "Translate selection": {
         push(); let v = note.ta.value, did = false;
         const s = sel.s, e = sel.e, any = s === e;
@@ -960,7 +1114,7 @@ function pairo() {
     file.classList.toggle("glow", n === 3);
     if (n === 2) hints.done("share");
     if (n === 3) hints.done("bar");
-    if (n === 4) { hints.done("back"); again.hidden = false; }
+    if (n === 4) { hints.done("back", 1900); again.hidden = false; }
   }
   function drawList(fresh) {
     const at = sentAt || now;
@@ -1035,6 +1189,33 @@ function pairo() {
   show("phone"); toStep(1);
   leave.pairo = () => { bar.hide(); closeSheet(); $$(".ctx", desk).forEach(c => c.remove()); };
 }
+
+
+/* ================= phones and small screens: send the link to a PC, swipe the cards ================= */
+(function simple() {
+  const SITE = "https://roninkray.github.io/dusk/";
+  const toast = $(".m-toast"); let toastT = 0;
+  function say(t) { toast.textContent = t; toast.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("on"), 2600); }
+  function copy() {
+    const done = () => say("Link copied. Open it on your PC.");
+    const old = () => { const t = document.createElement("textarea"); t.value = SITE; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} t.remove(); if (ok) done(); else say(SITE); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(SITE).then(done, old); else old();
+  }
+  $$("[data-share]").forEach(b => b.addEventListener("click", () => {
+    if (navigator.share) {
+      navigator.share({ title: "Dusk", text: "Dusk, a free widget for Windows 11. Open this on your PC:", url: SITE }).catch(e => { if (!e || e.name !== "AbortError") copy(); });
+    } else copy();
+  }));
+  // the cards: play the clip that's in view, dots follow the swipe
+  const cards = $(".cards"); if (!cards) return;
+  const dots = $$(".dots i"), list = $$(".card", cards);
+  function dot() { const i = Math.round(cards.scrollLeft / Math.max(1, list[0].offsetWidth + 14)); dots.forEach((d, j) => d.classList.toggle("on", j === clamp(i, 0, dots.length - 1))); }
+  cards.addEventListener("scroll", () => requestAnimationFrame(dot), { passive: true }); dot();
+  if (window.IntersectionObserver) {
+    const io = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target); if (!v) return; if (e.isIntersecting && e.intersectionRatio > .6 && !reduce) v.play().catch(() => {}); else v.pause(); }), { threshold: [0, .6, 1] });
+    list.forEach(c => io.observe(c));
+  }
+})();
 
 /* ================= Get Dusk ================= */
 if (QUOTES.length) {
