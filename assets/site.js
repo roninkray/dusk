@@ -1,5 +1,5 @@
 /* Dusk website: one scrolling page, four playgrounds that behave like the app, and the tip sheet.
-   No network calls, except the Ko-fi panel, and only after "Buy me a coffee" (or Support) is pressed. */
+   No network calls, except the Ko-fi panel, once you reach it (last level, phone page) or the sheet opens. */
 (function () {
 "use strict";
 
@@ -1233,35 +1233,42 @@ if (QUOTES.length) {
   $("#quotes").hidden = false;
 }
 
-/* ---------------- the tip sheet: Ko-fi's own panel, cropped to its middle and dressed in Dusk's dark glass ---------------- */
+/* ---------------- Ko-fi's own panel, cropped to its middle and dressed in Dusk's dark glass: in the last level, on the phone page and in the sheet ---------------- */
 (function () {
-  const dlg = $("#tip"), kofi = $(".kofi", dlg), crop = $(".kofi-crop", dlg), reveal = $("[data-reveal]", dlg);
-  let opener = null, frame = null, loads = 0;
+  const dlg = $("#tip"), panels = [];
+  let opener = null;
   $$("[data-support]").forEach(a => { a.href = TIP_URL; });
-  const fit = () => { if (!kofi.hidden) crop.style.setProperty("--k", Math.min(1, (crop.clientWidth || 324) / 324).toFixed(4)); }; // the crop is 324 px of Ko-fi's panel, drawn at the crop's width
-  addEventListener("resize", fit);
-  function showKofi() {
-    kofi.hidden = false; reveal.hidden = true; fit();
-    if (!frame) {
-      frame = document.createElement("iframe");
-      frame.title = "Tip Dusk on Ko-fi"; frame.setAttribute("scrolling", "no");
+  // the crop is 324 px of Ko-fi's panel, drawn at the crop's width
+  const fit = () => panels.forEach(p => { const w = p.crop.clientWidth; if (w) p.crop.style.setProperty("--k", Math.min(1, w / 324).toFixed(4)); });
+  function panel(kofi) {
+    const crop = $(".kofi-crop", kofi), p = { crop: crop, frame: null };
+    let loads = 0;
+    p.show = function () {
+      fit();
+      if (p.frame) return;
+      const f = p.frame = document.createElement("iframe");
+      f.title = "Tip Dusk on Ko-fi"; f.setAttribute("scrolling", "no");
       // a second load means the panel moved on (to paying): show it whole and in its own colours
-      frame.addEventListener("load", () => { loads++; const w = $(".kofi-wait", crop); if (w) w.remove(); if (loads > 1) { crop.classList.add("full"); frame.removeAttribute("scrolling"); } });
-      frame.src = KOFI_EMBED;
-      crop.appendChild(frame);
-    }
+      f.addEventListener("load", () => { loads++; const w = $(".kofi-wait", crop); if (w) w.remove(); if (loads > 1) { crop.classList.add("full"); f.removeAttribute("scrolling"); } });
+      f.src = KOFI_EMBED;
+      crop.appendChild(f);
+    };
+    panels.push(p);
+    return p;
   }
+  const inSheet = panel($(".kofi", dlg));
+  // the ones in the page load only when they are nearly on screen
+  $$(".kofi.here").forEach(k => { const p = panel(k), io = new IntersectionObserver(e => { if (e[e.length - 1].isIntersecting) { io.disconnect(); p.show(); } }, { rootMargin: "300px" }); io.observe(k); });
+  addEventListener("resize", fit);
   function open(mode, from) {
     opener = from || document.activeElement;
     dlg.classList.remove("mode-dl", "mode-support"); dlg.classList.add("mode-" + mode);
-    if (mode === "support") showKofi(); else if (!frame) { kofi.hidden = true; reveal.hidden = false; }
     if (!dlg.open) dlg.showModal();
-    fit();
-    (mode === "support" || reveal.hidden ? $("[data-close]", dlg) : reveal).focus({ preventScroll: true });
+    inSheet.show();
+    $("[data-close]", dlg).focus({ preventScroll: true });
   }
   function close() { if (dlg.open) dlg.close(); }
   dlg.addEventListener("close", () => { if (opener && opener.focus) opener.focus({ preventScroll: true }); });
-  reveal.addEventListener("click", () => { showKofi(); $("[data-close]", dlg).focus({ preventScroll: true }); });
   $("[data-close]", dlg).addEventListener("click", close);
   dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
   // The link itself starts the download; the sheet only opens beside it.

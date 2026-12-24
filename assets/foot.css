@@ -1,4 +1,4 @@
-/* The footer every page shares (main page, Pairo, WISP, Rōnin TV, DUSK).
+/* The footer every page shares (main page, Pairo, WISP, Homemade TV, DUSK).
    It takes its colours from the page. Set --rf-hot on .rf to change the dot and the focus ring. */
 .rf { --rf-hot: #FF6A3A; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 40px; box-sizing: border-box; width: 100%; padding: 30px clamp(20px, 5vw, 72px) 34px; font-size: 15px; line-height: 1.4; }
 .rf a { color: inherit; text-decoration: none; }
