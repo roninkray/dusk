@@ -1,0 +1,16 @@
+/* The footer every page shares (main page, Pairo, WISP, Rōnin TV, DUSK).
+   It takes its colours from the page. Set --rf-hot on .rf to change the dot and the focus ring. */
+.rf { --rf-hot: #FF6A3A; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 40px; box-sizing: border-box; width: 100%; padding: 30px clamp(20px, 5vw, 72px) 34px; font-size: 15px; line-height: 1.4; }
+.rf a { color: inherit; text-decoration: none; }
+.rf-me { display: flex; align-items: center; gap: 14px; margin-right: auto; }
+.rf-mark { width: 27px; height: 45px; background: currentColor; -webkit-mask: url(ronin-mark.svg) center / contain no-repeat; mask: url(ronin-mark.svg) center / contain no-repeat; transform-origin: 50% 20%; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.rf-me:hover .rf-mark, .rf-me:focus-visible .rf-mark { transform: rotate(-9deg); }
+.rf-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0; list-style: none; }
+.rf-links a, .rf-tip { display: inline-block; padding: 8px 0; border-bottom: 1.5px solid transparent; transition: border-color .2s; }
+.rf-links a:hover, .rf-links a:focus-visible, .rf-tip:hover, .rf-tip:focus-visible { border-color: currentColor; }
+.rf-links [aria-current] { opacity: .6; }
+.rf-tip { font-weight: 650; }
+.rf-tip::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 9px; border-radius: 50%; background: var(--rf-hot); vertical-align: middle; }
+.rf a:focus-visible { outline: 2px solid var(--rf-hot); outline-offset: 5px; border-radius: 3px; }
+@media (max-width: 640px) { .rf { flex-direction: column; align-items: flex-start; } .rf-links a, .rf-tip { padding: 11px 0; } }
+@media (prefers-reduced-motion: reduce) { .rf-mark { transition: none; } }

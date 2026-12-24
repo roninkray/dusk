@@ -532,7 +532,9 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 #quote-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
 .quote { padding:14px 16px; border-radius:14px; background:rgba(255,255,255,.08); font-size:15px; }
 .quote b { display:block; margin-top:8px; font-size:13.5px; color:var(--ink3); font-weight:600; }
-.foot { position:absolute; left:0; right:0; bottom:18px; text-align:center; font-size:13px; color:var(--ink3); }
+.foot { position:absolute; left:0; right:0; bottom:0; padding-top:10px; padding-bottom:12px; color:var(--ink2); --rf-hot:#FFC59A; }
+.foot .rf-mark { height:34px; width:21px; }
+.m-rf .rf { color:#fff; --rf-hot:#fff; }
 
 /* ---------- the tip sheet: a small glass card ---------- */
 .sheet { margin:auto; width:min(324px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; overscroll-behavior:contain; padding:18px 18px 8px; border:1px solid var(--gedge); border-radius:24px; color:var(--pi); text-align:center;
@@ -637,7 +639,7 @@ html.journey .hero-media { max-width:min(640px, calc((100vh - var(--top) - 120px
 html.journey .scroll-cue { bottom:16px; transition:opacity .3s; }
 html.journey:not(.at-start) .scroll-cue { opacity:0; pointer-events:none; }
 html.journey .hints { background:rgba(14,12,38,.72); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
-html.journey .get .foot { bottom:14px; opacity:0; transition:opacity .4s; }
+html.journey .get .foot { bottom:0; opacity:0; transition:opacity .4s; }
 html.journey .get.in .foot { opacity:1; }
 /* parallax: hills far away, a city, the near ground with a beacon at each stop */
 .par { position:absolute; left:0; bottom:0; display:none; will-change:transform; }
@@ -745,7 +747,6 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
   .m-support .m-again { font-size:14px; margin-top:18px; color:var(--ink3); }
   .m-support .m-again a { color:var(--ink); }
   .m-support .fine { margin-top:14px !important; font-size:13px !important; color:var(--ink3) !important; }
-  .m-foot { margin-top:18px; font-size:12.5px; color:var(--ink3); }
   /* the tip sheet rises from the bottom edge */
   .sheet { margin:auto 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 12px); border-radius:22px 22px 0 0; padding:16px 16px 10px; }
   .sheet::before { content:""; width:36px; height:4px; margin:-6px auto 12px; border-radius:2px; background:rgba(255,255,255,.22); flex:none; }
@@ -776,5 +777,3 @@ html:not(.js) .foot { position:static; margin-top:40px; }
 /* only the slices take clicks: icons and lines on top let them through */
 .ring .ri, .ring .hub-ico, .ring .rl, .ring .edge, .ring .div, .ring .rim, .ring .rimin, .ring .trace, .ring .rest, .ring .ptrg, .ring .disc { pointer-events:none; }
 
-.foot a, .m-foot a { color:var(--ink2); text-decoration:none; border-bottom:1px solid rgba(233,163,208,.45); transition:color .2s, border-color .2s; }
-.foot a:hover, .m-foot a:hover, .foot a:focus-visible, .m-foot a:focus-visible { color:#fff; border-color:#E9A3D0; }

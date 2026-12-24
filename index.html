@@ -13,7 +13,8 @@
 <meta name="twitter:image" content="https://roninkray.github.io/dusk/assets/social.png">
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" href="assets/fonts/syne-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=7">
+<link rel="stylesheet" href="assets/foot.css?v=8">
+<link rel="stylesheet" href="assets/site.css?v=8">
 <!-- One gate decides the page: a big screen with a mouse gets the playable journey, everything else (phones, tablets, small windows) the simple page. The same query is in site.css and site.js. -->
 <script>(function(d){var q="(min-width:1000px) and (min-height:600px) and (hover:hover) and (pointer:fine)";d.className+=" js "+(matchMedia(q).matches?"journey":"simple")+(matchMedia("(hover:hover) and (pointer:fine)").matches?" pc":"");})(document.documentElement);</script>
 </head>
@@ -176,7 +177,17 @@
     <!-- What people say: shown only once QUOTES (in site.js) has real lines from real people -->
     <div class="quotes" id="quotes" hidden><h3>What people say</h3><div id="quote-grid"></div></div>
   </div>
-  <footer class="foot">Made by Rōnin · <a href="https://roninkray.github.io/">More things I make →</a> · No tracking on this page</footer>
+  <footer class="rf foot">
+    <a class="rf-me" href="../"><span class="rf-mark" aria-hidden="true"></span><span>Made by Rōnin</span></a>
+    <ul class="rf-links">
+      <li><a href="./" aria-current="page">DUSK</a></li>
+      <li><a href="../pairo/">Pairo</a></li>
+      <li><a href="https://untz.co.il/">UNTZ</a></li>
+      <li><a href="../wisp/">WISP</a></li>
+      <li><a href="../tv/">Rōnin TV</a></li>
+    </ul>
+    <a class="rf-tip" href="https://ko-fi.com/RoninKr" target="_blank" rel="noopener" data-support>Buy me a coffee</a>
+  </footer>
 </section>
 
 <!-- Phones and small screens: what it does, in four swipeable cards, then a coffee -->
@@ -218,8 +229,18 @@
   <a class="btn btn-coffee btn-big" href="https://ko-fi.com/RoninKr" target="_blank" rel="noopener" data-support>Buy me a coffee</a>
   <p class="m-again">On a PC already? <a href="https://github.com/roninkray/dusk/releases/latest/download/Dusk.exe" data-download>Download it here</a></p>
   <p class="fine">Free · No account · No ads · No tracking<br><span class="ver">Version 1.6 beta · Updated 22 Dec 2026</span></p>
-  <p class="m-foot">Made by Rōnin · <a href="https://roninkray.github.io/">More things I make →</a><br>No tracking on this page</p>
 </section>
+<div class="m-only m-rf"><footer class="rf">
+  <a class="rf-me" href="../"><span class="rf-mark" aria-hidden="true"></span><span>Made by Rōnin</span></a>
+  <ul class="rf-links">
+    <li><a href="./" aria-current="page">DUSK</a></li>
+    <li><a href="../pairo/">Pairo</a></li>
+    <li><a href="https://untz.co.il/">UNTZ</a></li>
+    <li><a href="../wisp/">WISP</a></li>
+    <li><a href="../tv/">Rōnin TV</a></li>
+  </ul>
+  <a class="rf-tip" href="https://ko-fi.com/RoninKr" target="_blank" rel="noopener" data-support>Buy me a coffee</a>
+</footer></div>
 
 </main>
 
@@ -292,5 +313,5 @@
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 </defs></svg>
 
-<script src="assets/site.js?v=7" defer></script>
+<script src="assets/site.js?v=8" defer></script>
 </body></html>
