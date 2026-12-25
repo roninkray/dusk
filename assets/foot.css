@@ -14,3 +14,18 @@
 .rf a:focus-visible { outline: 2px solid var(--rf-hot); outline-offset: 5px; border-radius: 3px; }
 @media (max-width: 640px) { .rf { flex-direction: column; align-items: flex-start; } .rf-links a, .rf-tip { padding: 11px 0; } }
 @media (prefers-reduced-motion: reduce) { .rf-mark { transition: none; } }
+.rf-social { display: flex; gap: 2px; margin: -4px 0; padding: 0; list-style: none; }
+.rf-social a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background-color .2s, box-shadow .2s; }
+.rf-social a:hover, .rf-social a:focus-visible { background: rgba(128, 128, 128, .22); background: color-mix(in srgb, currentColor 16%, transparent); box-shadow: inset 0 0 0 1.5px currentColor; }
+.rf .rf-social a:focus-visible { outline-offset: 1px; border-radius: 50%; }
+.rf-ico { width: 21px; height: 21px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; transition: transform .2s; }
+.rf-social a:hover .rf-ico { transform: scale(1.14); }
+.rf-instagram { -webkit-mask-image: url(instagram.png); mask-image: url(instagram.png); }
+.rf-facebook { -webkit-mask-image: url(facebook.png); mask-image: url(facebook.png); }
+.rf-linkedin { -webkit-mask-image: url(linkedin.png); mask-image: url(linkedin.png); }
+.rf-email { -webkit-mask-image: url(email.png); mask-image: url(email.png); }
+@media (max-width: 640px) { .rf-social { margin: -4px 0 -4px -11px; } }
+@media (prefers-reduced-motion: reduce) { .rf-social a, .rf-ico { transition: none; } }
+/* Phone footer sits on the light end of the dusk sky: the icons get their own dark discs */
+.m-rf .rf-social { gap: 8px; margin-left: 0; }
+.m-rf .rf-social a { background: rgba(27, 21, 64, .5); }
