@@ -19,6 +19,9 @@ function frag(html) { const t = document.createElement("template"); t.innerHTML 
 const later = (ms, f) => setTimeout(f, reduce ? Math.min(ms, 30) : ms);
 const hhmm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 const root = document.documentElement;
+// strings put together here (the rest are looked up by lang.js): same dictionary, from words.js
+const tx = (s, key) => ((window.I18N || {})[root.lang] || {})[key || s] || s;
+const nm = s => tx(s, "name:" + s);
 
 /* ---------------- icons: the app's own Segoe Fluent glyphs when the visitor has the font (Windows), drawn ones otherwise ---------------- */
 const GL = { copy: "E8C8", cut: "E8C6", paste: "E77F", undo: "E7A7", crop: "E7A8", palette: "E790", translate: "F2B7", more: "E712", moon: "E708", cup: "EC32",
@@ -42,7 +45,7 @@ function kOf(el) { const r = el.getBoundingClientRect(); return { r: r, k: (el.o
 function rel(host, cx, cy) { const o = kOf(host); return [(cx - o.r.left) / o.k, (cy - o.r.top) / o.k]; }
 // a word of feedback floating up from a point inside host
 function chip(host, x, y, html, ms) {
-  const c = frag('<div class="chip">' + html + "</div>"), w = host.clientWidth;
+  const c = frag('<div class="chip" dir="auto">' + html + "</div>"), w = host.clientWidth;
   c.style.left = (w > 200 ? clamp(x, 100, w - 100) : x) + "px"; c.style.top = Math.max(y, 50) + "px";
   host.appendChild(c); setTimeout(() => c.remove(), ms || 1800);
 }
@@ -102,7 +105,7 @@ $$("[data-split]").forEach(h => {
 const secs = $$(".levels > .sec"), N = secs.length, live = $("#live");
 const enter = {}, leave = {};
 let activeId = null, camP = 0; // camP: 0 at the start, 1 at Get Dusk (Pick a colour reads the sky there)
-const nameHTML = s => s.id === "get" ? 'Get <span class="dusk">Dusk</span>' : esc(s.dataset.name);
+const nameHTML = s => s.id === "get" ? esc(nm("Get")) + ' <span class="dusk">Dusk</span>' : esc(nm(s.dataset.name));
 const SVGU = n => '<svg class="ico" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 
 /* ---------- levels cleared: remembered on this browser, shown in the HUD ---------- */
@@ -119,7 +122,7 @@ function Journey() {
   const track = document.createElement("div"); track.className = "track"; track.setAttribute("aria-hidden", "true"); document.body.appendChild(track);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   hudOl.innerHTML = secs.map((s, i) => '<li><a href="#' + s.id + '" data-lv="' + i + '" style="--tint:' + s.dataset.tint + '">' + SVGU(s.dataset.icon) +
-    '<span class="hl-n">' + esc(s.dataset.short) + '</span><span class="sr-only">' + (i > 0 && i < N - 1 ? ", level " + i : "") + '</span><b class="hl-ok" aria-hidden="true">' + SVGU("check") + "</b></a></li>").join("");
+    '<span class="hl-n" dir="auto">' + esc(tx(s.dataset.short, "hud:" + s.dataset.short)) + '</span><span class="sr-only">' + (i > 0 && i < N - 1 ? tx(", level {n}").replace("{n}", i) : "") + '</span><b class="hl-ok" aria-hidden="true">' + SVGU("check") + "</b></a></li>").join("");
   const pills = $$("a", hudOl);
   secs.forEach(s => s.classList.add("reveal"));
   const movers = secs.map(s => ({ s: s, copy: $(".copy", s), stage: $(".stage, .hero-media", s), last: {} }));
@@ -226,7 +229,7 @@ function Journey() {
     pills.forEach((a, j) => { if (j === i) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current"); a.classList.toggle("past", j < i); });
     root.style.setProperty("--tint", s.dataset.tint || "#FFD2A6");
     root.classList.toggle("at-start", i === 0);
-    if (old !== null) live.textContent = (i > 0 && i < N - 1 ? "Level " + i + " of 4: " : "") + s.dataset.name;
+    if (old !== null) live.textContent = (i > 0 && i < N - 1 ? tx("Level {n} of 4: ").replace("{n}", i) : "") + nm(s.dataset.name);
     if (old !== null && history.replaceState) history.replaceState(null, "", i ? "#" + id : location.pathname + location.search);
     beacons();
     if (old && leave[old]) leave[old]();
@@ -287,14 +290,14 @@ function Journey() {
   function xp() {
     let d = 0, t = 0; PLAY.forEach(id => { const s = steps[id]; if (s) { d += s[0]; t += s[1]; } });
     xpFill.style.transform = "scaleX(" + (t ? d / t : 0).toFixed(3) + ")";
-    $(".hud-xp").title = d + " of " + t + " steps";
+    $(".hud-xp").title = tx("{d} of {t} steps").replace("{d}", d).replace("{t}", t);
   }
   function mark(id, fresh) {
     const a = pills[secs.findIndex(s => s.id === id)]; if (!a) return;
     a.classList.add("done"); if (fresh) { a.classList.remove("hl-pop"); void a.offsetWidth; a.classList.add("hl-pop"); }
     beacons();
     const n = PLAY.filter(x => cleared[x]).length, g = $(".get-score");
-    g.hidden = false; g.textContent = n === 4 ? "You cleared all four levels. You already know your way around." : "You cleared " + n + " of 4 levels.";
+    g.hidden = false; g.dir = "auto"; g.textContent = n === 4 ? tx("You cleared all four levels. You already know your way around.") : tx("You cleared {n} of 4 levels.").replace("{n}", n);
   }
   PLAY.forEach(id => { if (cleared[id]) mark(id); });
   return { measure: measure, go: go, xp: xp, mark: mark, index: () => Math.round(T) };
@@ -337,7 +340,7 @@ function levelCleared(id, wait) {
   const i = secs.findIndex(s => s.id === id), s = secs[i], next = secs[i + 1];
   // a way on that stays, under the hints
   const box = $(".hints", s);
-  if (!$(".next-lv", s) && next) { const b = frag('<button type="button" class="btn btn-next next-lv"><span>Next: ' + nameHTML(next) + "</span>" + SVGU("arrow") + "</button>"); b.onclick = () => J.go(i + 1); box.after(b); }
+  if (!$(".next-lv", s) && next) { const b = frag('<button type="button" class="btn btn-next next-lv"><span dir="auto">' + tx("Next: {x}").replace("{x}", nameHTML(next)) + "</span>" + SVGU("arrow") + "</button>"); b.onclick = () => J.go(i + 1); box.after(b); }
   if (!JOURNEY) return;
   setTimeout(() => whenIdle(() => celebrate(i)), wait || 450);
   void fresh;
@@ -347,7 +350,7 @@ function celebrate(i) {
   const stage = $(".stage", s); $$(".lvl-win", s).forEach(x => x.remove());
   let parts = ""; for (let k = 0; k < 14; k++) parts += '<i style="--a:' + (k * 360 / 14 + (k % 2) * 9) + "deg;--r:" + (90 + (k % 3) * 34) + 'px"></i>';
   const w = frag('<div class="lvl-win" role="status"><div class="lw-burst" aria-hidden="true">' + parts + '</div><div class="lw-medal">' + SVGU("check") + "</div>" +
-    '<b>Level ' + i + ' complete</b><span>Next: ' + nameHTML(next) + '</span><div class="lw-bar" aria-hidden="true"><i></i></div><button type="button" class="lw-stay">Stay here</button></div>');
+    '<b dir="auto">' + tx("Level {n} complete").replace("{n}", i) + '</b><span dir="auto">' + tx("Next: {x}").replace("{x}", nameHTML(next)) + '</span><div class="lw-bar" aria-hidden="true"><i></i></div><button type="button" class="lw-stay">Stay here</button></div>');
   stage.appendChild(w);
   const WAIT = reduce ? 1800 : 1500;
   let t = 0, armed = false;
@@ -358,14 +361,14 @@ function celebrate(i) {
   stay.addEventListener("click", close);
   setTimeout(() => { armed = true; ["wheel", "keydown", "pointerdown"].forEach(ev => addEventListener(ev, cancel, true)); }, 0);
   t = setTimeout(() => { off(); if (activeId === s.id) J.go(i + 1); setTimeout(close, 300); }, WAIT);
-  live.textContent = "Level " + i + " complete. Next: " + next.dataset.name + ".";
+  live.textContent = tx("Level {n} complete. Next: {x}.").replace("{n}", i).replace("{x}", nm(next.dataset.name));
 }
 
 /* ---------------- hints: one step at a time, ticked off as you go ---------------- */
 function Hints(id, stage) {
   const box = $('[data-hints="' + id + '"]'), items = $$("li", box), n = $(".hints-n", box), done = {};
   let allFired = false;
-  const coach = frag('<div class="coach" aria-hidden="true">' + ico("hand") + "<span></span></div>");
+  const coach = frag('<div class="coach" aria-hidden="true">' + ico("hand") + '<span dir="auto"></span></div>');
   stage.appendChild(coach);
   let okT = 0;
   function draw(justKey) {
@@ -403,7 +406,7 @@ function Hints(id, stage) {
       coachSay(cheers[Object.keys(done).length % cheers.length], true);
       clearTimeout(okT);
       okT = setTimeout(() => { if (now) coachSay(now.textContent); else { coachSay("Level cleared!", true); okT = setTimeout(() => coach.classList.add("gone"), 2400); } }, 1100);
-      if (activeId === id) live.textContent = "Done: " + li.textContent + (now ? " Next: " + now.textContent : "");
+      if (activeId === id) live.textContent = tx("Done: {x}").replace("{x}", li.textContent) + (now ? " " + tx("Next: {x}").replace("{x}", now.textContent) : "");
       if (!now && !allFired) { allFired = true; levelCleared(id, wait); }
     },
     reset() { Object.keys(done).forEach(k => delete done[k]); allFired = false; const f = draw(); coachSay(f ? f.textContent : ""); },
@@ -423,7 +426,7 @@ const SYMBOLS = ["→", "←", "✓", "•", "…", "—", "°", "×", "€", "�
 
 // A notepad window: a real text box, with a layer behind it that can glow a range of text.
 function Notepad(title, text, cls) {
-  const el = frag('<div class="win np ' + (cls || "") + '"><div class="win-bar">' + APP.notepad + "<span>" + esc(title) + '</span><span class="wb"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span></div>' +
+  const el = frag('<div data-no-i18n class="win np ' + (cls || "") + '"><div class="win-bar">' + APP.notepad + "<span>" + esc(title) + '</span><span class="wb"><i>&#8212;</i><i>&#9634;</i><i>&#10005;</i></span></div>' +
     '<div class="np-body"><div class="np-hl" aria-hidden="true"></div><textarea spellcheck="false" aria-label="' + esc(title) + '"></textarea></div></div>');
   const ta = $("textarea", el), hl = $(".np-hl", el);
   ta.value = text;
@@ -474,7 +477,7 @@ function Notepad(title, text, cls) {
 function openApp(desk, k, at) {
   $$(".appwin", desk).slice(0, -1).forEach(w => w.remove());
   const body = k === "calc" ? '<div style="font:300 40px/1 var(--ui);align-self:end;justify-self:end;padding:0 16px 10px">0</div>' : APP[k];
-  const w = frag('<div class="win appwin opening"><div class="win-bar">' + APP[k] + "<span>" + APPNAME[k] + '</span><span class="wb"><button type="button" aria-label="Close ' + APPNAME[k] + '">&#10005;</button></span></div><div class="aw-body">' + body + "</div></div>");
+  const w = frag('<div data-no-i18n class="win appwin opening"><div class="win-bar">' + APP[k] + "<span>" + APPNAME[k] + '</span><span class="wb"><button type="button" aria-label="Close ' + APPNAME[k] + '">&#10005;</button></span></div><div class="aw-body">' + body + "</div></div>");
   const W = desk.clientWidth, H = desk.clientHeight;
   w.style.left = clamp((at ? at[0] : W * .55) - 115, 10, W - 240) + "px";
   w.style.top = clamp((at ? at[1] : H * .2) - 20, 10, H - 220) + "px";
@@ -499,7 +502,7 @@ if (JOURNEY) loadFluent().then(ok => { FLUENT = ok; root.classList.toggle("fluen
 /* ================= 1. The wiggle menu ================= */
 function wiggle() {
   const stage = $('[data-stage="wiggle"]');
-  const desk = frag('<div class="desk"><div class="dim"></div></div>');
+  const desk = frag('<div class="desk" data-no-i18n dir="ltr"><div class="dim"></div></div>');
   stage.prepend(desk);
   const dim = $(".dim", desk);
   const hints = Hints("wiggle", desk);
@@ -556,7 +559,7 @@ function wiggle() {
       '<div class="tr-foot"><button type="button" class="btn-small" data-replace' + (src ? "" : " disabled") + ">Replace</button></div>" + '<span class="corner" style="right:-8px">' + ico("history") + "</span>";
     const emo = '<div class="emo-grid"><button type="button" class="emo tool" data-esearch aria-label="Search emoji">' + ico("search") + '</button><button type="button" class="emo tool" data-esym aria-pressed="false" aria-label="Symbols">Ω</button>' +
       '<span class="emo-items" style="display:contents"></span></div>';
-    const html = '<div class="live-pop" role="dialog" aria-label="Dusk popup"><div class="pop">' +
+    const html = '<div class="live-pop" data-no-i18n role="dialog" aria-label="Dusk popup"><div class="pop">' +
       cell(0, 0, 6, 4, "Text", '<div class="clips" style="padding-top:8px">' + clips.slice(0, 3).map(clipHTML).join("") + '</div><span class="corner" style="right:20px">' + ico("trash") + '</span><span class="corner" style="right:-8px">' + ico("pin") + "</span>", "", 0) +
       cell(6, 0, 4, 4, "Files &amp; images", '<div class="thumbs">' + files.slice(0, 6).map((f, i) => '<button type="button" class="thumb" style="background-image:' + PIC(f[0]) + '" data-f="' + i + '" aria-label="' + f[1] + '"></button>').join("") + '</div><span class="corner" style="right:-8px">' + ico("trash") + "</span>", "", 1) +
       cell(0, 4, 6, 2, "Apps", '<div class="apps">' + ["calc", "notepad", "paint", "snip", "terminal"].map(k => '<button type="button" class="app" data-app="' + k + '" aria-label="' + APPNAME[k] + '">' + APP[k] + "</button>").join("") + "</div>", "", 2) +
@@ -672,7 +675,7 @@ function wiggle() {
         const k = ac.dataset.act;
         if (k === "dark") { darkOn = !darkOn; desk.classList.toggle("dark", darkOn); ac.setAttribute("aria-pressed", darkOn); return; }
         if (k === "snip") { close({ at: at }); later(200, () => snip()); return; }
-        if (k === "colour") { const c = ["#F08F7E", "#6D4A92", "#2D2F78", "#D07C8F"][Math.floor(Math.random() * 4)]; close({ at: at }); later(150, () => { chip(desk, at[0], at[1], '<i style="background:' + c + '"></i>' + c + " copied"); clips.unshift({ t: c, fresh: true }); }); return; }
+        if (k === "colour") { const c = ["#F08F7E", "#6D4A92", "#2D2F78", "#D07C8F"][Math.floor(Math.random() * 4)]; close({ at: at }); later(150, () => { chip(desk, at[0], at[1], '<i style="background:' + c + '"></i>' + tx("{c} copied").replace("{c}", c)); clips.unshift({ t: c, fresh: true }); }); return; }
       }
       if (e.target.closest("[data-replace]")) {
         const sel = note.sel(), found = trFind(sel.s, sel.e), to = $("select", p).value; if (!found.length) return;
@@ -710,7 +713,7 @@ function wiggle() {
   function preview(b) {
     $$(".preview", desk).forEach(x => x.remove());
     const i = +b.dataset.f, r = b.getBoundingClientRect(), o = kOf(desk), dr = o.r, k = o.k, W = desk.clientWidth, H = desk.clientHeight;
-    const v = frag('<div class="preview"><div class="pv-img" style="background-image:' + PIC(files[i][0]) + '"></div><div class="pv-name">' + files[i][1] + " · 2.4 MB</div></div>");
+    const v = frag('<div data-no-i18n class="preview"><div class="pv-img" style="background-image:' + PIC(files[i][0]) + '"></div><div class="pv-name">' + files[i][1] + " · 2.4 MB</div></div>");
     let x = (r.right - dr.left) / k + 12, y = (r.top - dr.top) / k - 40;
     if (x + 260 > W) x = (r.left - dr.left) / k - 262;
     v.style.left = clamp(x, 6, W - 256) + "px"; v.style.top = clamp(y, 6, H - 230) + "px";
@@ -718,7 +721,7 @@ function wiggle() {
   }
   function dropFile(i, at) {
     if (pop && at) close({ at: at });
-    const d = frag('<div class="dfile"><i style="background-image:' + PIC(files[i][0]) + '"></i>' + files[i][1] + "</div>"), W = desk.clientWidth, H = desk.clientHeight;
+    const d = frag('<div data-no-i18n class="dfile"><i style="background-image:' + PIC(files[i][0]) + '"></i>' + files[i][1] + "</div>"), W = desk.clientWidth, H = desk.clientHeight;
     at = at || [W - 110, H - 130];
     d.style.left = clamp(at[0] - 38, 6, W - 84) + "px"; d.style.top = clamp(at[1] - 30, 6, H - 90) + "px";
     desk.appendChild(d); $$(".dfile", desk).slice(0, -3).forEach(x => x.remove());
@@ -764,7 +767,7 @@ function wiggle() {
 /* ================= 2. The radial menu (Wheel.cs: 134 px out, 54 px in, 40 px of room for the glow) ================= */
 function ring() {
   const stage = $('[data-stage="ring"]'); stage.classList.add("ring-stage");
-  const desk = frag('<div class="desk"></div>');
+  const desk = frag('<div class="desk" data-no-i18n dir="ltr"></div>');
   stage.prepend(desk);
   const hints = Hints("ring", desk);
   const DOC = "Field notes, 22 Dec\n\nThe light goes orange first, then pink, then that blue that only lasts ten minutes. I keep meaning to photograph it and never do.\n\nTomorrow: leave at four, take the small camera.";
@@ -815,7 +818,7 @@ function ring() {
     cx = clamp(x, RO + 8, W - RO - 8); cy = clamp(y, RO + 8, H - RO - 8);
     if (W < 2 * RO + 16) cx = W / 2;
     set = opts.second ? R2 : R1; hot = -1; tapMode = !!opts.tap;
-    ring = frag('<div class="ring' + (opts.second ? " second" : "") + '">' + svg(set, opts.second) + "</div>");
+    ring = frag('<div data-no-i18n class="ring' + (opts.second ? " second" : "") + '">' + svg(set, opts.second) + "</div>");
     ring.style.left = cx + "px"; ring.style.top = cy + "px";
     if (tapMode) { ring.style.pointerEvents = "auto"; ring.tabIndex = -1; }
     desk.appendChild(ring);
@@ -875,13 +878,13 @@ function ring() {
     const push = () => { undo.push(note.snap()); if (undo.length > 20) undo.shift(); };
     switch (k) {
       case "Copy": if (sel.text) { clip = sel.text; say("Copied"); } else say("Select some words first"); break;
-      case "Cut": if (sel.text) { push(); clip = sel.text; note.replace(sel.s, sel.e, ""); say("Cut"); } else say("Select some words first"); break;
+      case "Cut": if (sel.text) { push(); clip = sel.text; note.replace(sel.s, sel.e, ""); say(tx("Cut", "chip:Cut")); } else say("Select some words first"); break;
       case "Paste": if (clip) { push(); note.insert(clip); say("Pasted"); } else say("Copy something first"); break;
       case "Undo": { const s = undo.pop(); if (!s) { say("Nothing to undo"); break; } note.restore(s); say("Undone"); hints.done("undo"); break; }
       case "Snip an area": { const f = frag('<div class="flash"></div>'), W = desk.clientWidth, H = desk.clientHeight, b = frag('<div class="snipbox"></div>');
         b.style.left = clamp(at[0] - 140, 8, W - 290) + "px"; b.style.top = clamp(at[1] - 90, 8, H - 190) + "px"; b.style.width = "280px"; b.style.height = "180px";
         desk.append(b); setTimeout(() => { desk.append(f); f.classList.add("go"); }, reduce ? 0 : 450); setTimeout(() => { b.remove(); f.remove(); say("Snipped. It's on your clipboard"); }, reduce ? 60 : 1000); break; }
-      case "Pick a colour": { const c = skyAt(camP)[1].toUpperCase(); say(c + " copied", c); break; }
+      case "Pick a colour": { const c = skyAt(camP)[1].toUpperCase(); say(tx("{c} copied").replace("{c}", c), c); break; }
       case "Translate selection": {
         push(); let v = note.ta.value, did = false;
         const s = sel.s, e = sel.e, any = s === e;
@@ -902,7 +905,7 @@ function ring() {
   }
   function quickMenu(at) {
     $$(".ctx", desk).forEach(c => c.remove());
-    const m = frag('<div class="ctx"><div>The usual menu</div><div>Cut</div><div>Copy</div><div>Paste</div><div>Select all</div></div>'), W = desk.clientWidth, H = desk.clientHeight;
+    const m = frag('<div class="ctx"><div>The usual menu</div><div data-no-i18n>Cut</div><div data-no-i18n>Copy</div><div data-no-i18n>Paste</div><div data-no-i18n>Select all</div></div>'), W = desk.clientWidth, H = desk.clientHeight;
     m.style.left = clamp(at[0], 0, W - 205) + "px"; m.style.top = clamp(at[1], 0, H - 160) + "px";
     desk.appendChild(m); setTimeout(() => m.remove(), 1800);
     hints.done("quick");
@@ -964,12 +967,12 @@ function Taskbar(desk, o) {
   const DUSK = [["tray", "", "App tray"], ["pins", "pin", "Pinned clips"], ["pairo", "phone", "Pairo"]];
   const CLIPS = o.clips || [];
   let where = o.where || "corner", openK = null, hideT = 0;
-  const appEl = k => '<span class="tbi' + (k === "notepad" && o.notepadRun ? " run" : "") + (/edge|paint|settings|search/.test(k) ? " opt" : "") + '" data-key="a-' + k + '" title="' + (k === "start" ? "Start" : APPNAME[k]) + '">' + APP[k] + "</span>";
-  const duskEl = d => '<button type="button" class="tbd" data-key="d-' + d[0] + '" data-list="' + d[0] + '" aria-label="' + d[2] + '" aria-expanded="false">' + (d[0] === "tray" ? TILES : ico(d[1])) + "</button>";
-  const clipEl = (c, i) => '<button type="button" class="tbc" data-key="c-' + i + '" data-paste="' + esc(c) + '">' + (/^https?:/.test(c) ? ico("link") : "") + "<span>" + esc(c.replace(/^https?:\/\//, "")) + "</span></button>";
+  const appEl = k => '<span data-no-i18n class="tbi' + (k === "notepad" && o.notepadRun ? " run" : "") + (/edge|paint|settings|search/.test(k) ? " opt" : "") + '" data-key="a-' + k + '" title="' + (k === "start" ? "Start" : APPNAME[k]) + '">' + APP[k] + "</span>";
+  const duskEl = d => '<button data-no-i18n type="button" class="tbd" data-key="d-' + d[0] + '" data-list="' + d[0] + '" aria-label="' + d[2] + '" aria-expanded="false">' + (d[0] === "tray" ? TILES : ico(d[1])) + "</button>";
+  const clipEl = (c, i) => '<button data-no-i18n type="button" class="tbc" data-key="c-' + i + '" data-paste="' + esc(c) + '">' + (/^https?:/.test(c) ? ico("link") : "") + "<span>" + esc(c.replace(/^https?:\/\//, "")) + "</span></button>";
   function layout() {
     const d = DUSK.map(duskEl).join(""), c = CLIPS.map(clipEl).join(""), a = APPS.map(appEl).join("");
-    const time = '<span class="tb-time" data-key="time">' + hhmm(new Date()) + "<br>" + new Date().toLocaleDateString("en-GB") + "</span>";
+    const time = '<span data-no-i18n class="tb-time" data-key="time">' + hhmm(new Date()) + "<br>" + new Date().toLocaleDateString("en-GB") + "</span>";
     if (where === "corner") return d + c + '<span class="grow"></span>' + a + '<span class="grow"></span>' + time;
     return '<span class="grow"></span>' + a + d + c + '<span class="grow"></span>' + time;
   }
@@ -985,7 +988,7 @@ function Taskbar(desk, o) {
   const PINS = ["Order no. 4471-B", "Studio address, 3rd floor", "#6B86F5", "Thanks, talk soon!"];
   function pairoPane() {
     const it = PAIRO.items.slice(0, 4);
-    return '<div class="list"><h4>Pairo</h4>' + (it.length ? it.map(x => '<button type="button" class="bub" data-pcopy="' + esc(x.t) + '">' + (x.kind === "photo" ? '<i class="mini" style="background-image:' + PIC(x.c) + '"></i>' : x.kind === "file" ? ico("send", "ph") : ico("phone", "ph")) + '<span class="t">' + esc(x.t) + "</span></button>").join("") : '<div class="empty">Nothing yet</div>') + "</div>";
+    return '<div data-no-i18n class="list"><h4>Pairo</h4>' + (it.length ? it.map(x => '<button type="button" class="bub" data-pcopy="' + esc(x.t) + '">' + (x.kind === "photo" ? '<i class="mini" style="background-image:' + PIC(x.c) + '"></i>' : x.kind === "file" ? ico("send", "ph") : ico("phone", "ph")) + '<span class="t">' + esc(x.t) + "</span></button>").join("") : '<div class="empty">Nothing yet</div>') + "</div>";
   }
   const LISTS = {
     tray: () => '<div class="apps">' + ["calc", "notepad", "paint", "snip", "terminal", "clock", "folder", "sticky", "settings"].map(k => '<button type="button" class="app" data-open="' + k + '" aria-label="' + APPNAME[k] + '">' + APP[k] + '</button>').join("") + "</div>",
@@ -999,7 +1002,7 @@ function Taskbar(desk, o) {
     $$(".tbd", tb).forEach(b => { b.classList.toggle("open", b === btn); b.setAttribute("aria-expanded", b === btn); });
     if (was === k) return;
     const W = desk.clientWidth, bx = btn.offsetLeft + tb.offsetLeft + btn.offsetWidth / 2;
-    const pane = frag('<div class="tb-pane">' + LISTS[k]() + "</div>"), sz = size(pane);
+    const pane = frag('<div data-no-i18n class="tb-pane">' + LISTS[k]() + "</div>"), sz = size(pane);
     const left = clamp(bx - sz[0] / 2, 6, W - sz[0] - 6);
     const olds = $$(".tb-pane", plate).filter(p => p !== pane);
     if (!was) {
@@ -1052,12 +1055,12 @@ function Taskbar(desk, o) {
 /* ================= 3. Taskbar buttons ================= */
 function taskbar() {
   const stage = $('[data-stage="taskbar"]');
-  const desk = frag('<div class="desk"></div>');
+  const desk = frag('<div class="desk" data-no-i18n dir="ltr"></div>');
   stage.prepend(desk);
   const hints = Hints("taskbar", desk);
   const note = Notepad("Reply.txt - Notepad", "Hi Noa,\n\nHere's the link for tomorrow: ", "tb-np");
   note.el.style.left = "5%"; note.el.style.top = "max(12%, 62px)"; note.el.style.width = "min(360px,48%)"; $(".np-body", note.el).style.height = "160px";
-  const card = frag('<div class="setcard"><p>Where they sit</p><div class="seg" role="group" aria-label="Where the buttons sit"><button type="button" aria-pressed="false" data-where="corner">Corner</button><button type="button" aria-pressed="true" data-where="next">Next to apps</button></div><p>Your latest copies wait beside them.</p></div>');
+  const card = frag('<div data-no-i18n class="setcard"><p>Where they sit</p><div class="seg" role="group" aria-label="Where the buttons sit"><button type="button" aria-pressed="false" data-where="corner">Corner</button><button type="button" aria-pressed="true" data-where="next">Next to apps</button></div><p>Your latest copies wait beside them.</p></div>');
   desk.append(note.el, card);
   const bar = Taskbar(desk, {
     clips: ["Meeting moved to Thursday", "https://example.com/q4-launch"], notepadRun: true, where: "next", apps: ["start", "search", "folder", "edge", "notepad", "terminal"],
@@ -1076,7 +1079,7 @@ function taskbar() {
 function pairo() {
   const stage = $('[data-stage="pairo"]'); stage.classList.add("pairo-stage");
   const now = new Date(), t0 = hhmm(now);
-  const phoneWrap = frag('<div class="phone-wrap"><div class="phone" role="region" aria-label="A phone"><span class="ph-island"></span><div class="ph-scr">' +
+  const phoneWrap = frag('<div class="phone-wrap"><div class="phone" role="region" aria-label="A phone"><span class="ph-island"></span><div class="ph-scr" data-no-i18n dir="ltr">' +
     '<div class="ph-status"><span class="ph-clock">' + t0 + "</span><span>5G ▮</span></div>" +
     // Photos, with the share button
     '<div class="ph-view ph-photos"><div class="ph-top"><b>Today</b><span>Edit</span></div><div class="ph-pic" role="img" aria-label="A sunset photo"></div>' +
@@ -1090,7 +1093,7 @@ function pairo() {
     '<div class="ph-done">' + ico("check") + "Sent to your PC</div>" +
     '<div class="ph-banner" role="status"><img src="assets/dusk-icon.svg" alt=""><div><b>File from your PC</b><span>Brief.pdf</span></div><small>now</small></div>' +
     "</div></div></div>");
-  const pc = frag('<div class="pairo-pc"><div class="desk"></div></div>');
+  const pc = frag('<div class="pairo-pc"><div class="desk" data-no-i18n dir="ltr"></div></div>');
   const steps = frag('<div class="pairo-steps" aria-hidden="true"><span class="on">1 · Phone</span><span>2 · PC</span><span>3 · Back</span></div>');
   stage.prepend(phoneWrap, pc);
   stage.parentNode.insertBefore(steps, stage);
@@ -1098,7 +1101,7 @@ function pairo() {
   const hints = Hints("pairo", desk);
   const file = frag('<button type="button" class="dicon" aria-label="Brief.pdf, a file on the desktop" aria-haspopup="menu">' + PDF + "<span>Brief.pdf</span></button>");
   file.style.left = "24px"; file.style.top = "64px";
-  const toast = frag('<div class="toast" aria-live="polite"><div class="t-app"><img src="assets/dusk-icon.svg" alt="">Dusk</div><b>Photo from your phone</b><i class="t-img"></i><span>Sunset.jpg\nCtrl+V to paste</span></div>');
+  const toast = frag('<div data-no-i18n class="toast" aria-live="polite"><div class="t-app"><img src="assets/dusk-icon.svg" alt="">Dusk</div><b>Photo from your phone</b><i class="t-img"></i><span>Sunset.jpg\nCtrl+V to paste</span></div>');
   $(".t-img", toast).style.backgroundImage = PIC("sunset");
   const again = frag('<button type="button" class="alt-btn" hidden>' + ico("undo") + "Play it again</button>");
   desk.append(file, toast, again);
@@ -1160,7 +1163,7 @@ function pairo() {
   }
   function menu(at) {
     $$(".ctx", desk).forEach(c => c.remove());
-    const m = frag('<div class="ctx" role="menu"><button type="button" role="menuitem">Open</button><button type="button" role="menuitem" data-send><img src="assets/dusk-icon.svg" alt="">Send to phone</button><button type="button" role="menuitem">Copy as path</button></div>');
+    const m = frag('<div data-no-i18n class="ctx" role="menu"><button type="button" role="menuitem">Open</button><button type="button" role="menuitem" data-send><img src="assets/dusk-icon.svg" alt="">Send to phone</button><button type="button" role="menuitem">Copy as path</button></div>');
     m.style.left = clamp(at[0], 6, desk.clientWidth - 206) + "px"; m.style.top = clamp(at[1], 6, desk.clientHeight - 170) + "px";
     desk.appendChild(m);
     m.addEventListener("click", e => { if (e.target.closest("[data-send]")) sendBack(); else m.remove(); });
@@ -1212,9 +1215,11 @@ function pairo() {
   }
   $$("[data-share]").forEach(b => b.addEventListener("click", () => {
     if (navigator.share) {
-      navigator.share({ title: "Dusk", text: "Dusk, a free widget for Windows 11. Open this on your PC:", url: SITE }).catch(e => { if (!e || e.name !== "AbortError") copy(); });
+      navigator.share({ title: "Dusk", text: tx("Dusk, a free widget for Windows 11. Open this on your PC:"), url: SITE }).catch(e => { if (!e || e.name !== "AbortError") copy(); });
     } else copy();
   }));
+  const mail = $('a[href^="mailto:?subject="]');
+  if (mail && root.lang !== "en") mail.href = "mailto:?subject=" + encodeURIComponent(tx("Dusk for my PC")) + "&body=" + encodeURIComponent(tx("Dusk, a free widget for Windows 11:") + " " + SITE);
   // the cards: play the clip that's in view, dots follow the swipe
   const cards = $(".cards"); if (!cards) return;
   const dots = $$(".dots i"), list = $$(".card", cards);

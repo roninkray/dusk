@@ -6,7 +6,7 @@
 <meta name="description" content="Thank you for supporting Dusk.">
 <meta name="theme-color" content="#1b1d4f">
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/site.css?v=9">
+<link rel="stylesheet" href="assets/site.css?v=10">
 <style>
   :root { --s1:#080b26; --s2:#141640; --s3:#33285c; --stars:1; }
   body { min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:28px; }
@@ -26,13 +26,15 @@
 <main class="thanks">
   <img src="assets/dusk-wordmark.svg" width="283" height="60" alt="DUSK">
   <h1>Thank you.</h1>
-  <p>Really. Your coffee keeps <span class="dusk">Dusk</span> free for everyone, and it tells me someone out there actually uses it.</p>
-  <span class="sign">— the one designer behind <span class="dusk">Dusk</span></span>
+  <p data-i18n>Really. Your coffee keeps <span class="dusk">Dusk</span> free for everyone, and it tells me someone out there actually uses it.</p>
+  <span class="sign" data-i18n>— the one designer behind <span class="dusk">Dusk</span></span>
   <div class="cta">
-    <a class="btn" href="./"><span>Back to <span class="dusk">Dusk</span></span></a>
-    <a class="lnk" href="https://github.com/roninkray/dusk/releases/latest/download/Dusk.exe">Get <span class="dusk">Dusk</span></a>
+    <a class="btn" href="./"><span data-i18n>Back to <span class="dusk">Dusk</span></span></a>
+    <a class="lnk" href="https://github.com/roninkray/dusk/releases/latest/download/Dusk.exe" data-i18n>Get <span class="dusk">Dusk</span></a>
   </div>
 </main>
+<script src="assets/words.js?v=1" defer></script>
+<script src="assets/lang.js?v=1" defer></script>
 <script>
 (function () { var h = "", s = 3; function r() { s = (s * 9301 + 49297) % 233280; return s / 233280; }
   for (var i = 0; i < 90; i++) { var z = r(); h += '<i style="left:' + (r() * 100) + "%;top:" + (r() * 100) + "%;opacity:" + (.25 + z * .75) + ";transform:scale(" + (.5 + z) + ')"></i>'; }

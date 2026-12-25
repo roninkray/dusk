@@ -785,3 +785,29 @@ html:not(.js) .foot { position:static; margin-top:40px; }
 /* only the slices take clicks: icons and lines on top let them through */
 .ring .ri, .ring .hub-ico, .ring .rl, .ring .edge, .ring .div, .ring .rim, .ring .rimin, .ring .trace, .ring .rest, .ring .ptrg, .ring .disc { pointer-events:none; }
 
+
+/* ---------- the app's language, under the download buttons ---------- */
+.applang { font-size:13.5px !important; line-height:1.4; color:var(--ink2) !important; margin-top:12px !important; text-wrap:balance; }
+.m-support .applang { max-width:34ch; margin-left:auto !important; margin-right:auto !important; }
+/* the language switch (lang.js) sits under the header, clear of its buttons */
+:root { --lang-top:calc(var(--top) + 2px); --lang-right:clamp(12px,3vw,40px); }
+html:not(.js) .langs { display:none; }
+
+/* ---------- Hebrew: the text columns read right to left (the pretend desktops stay as they are) ---------- */
+.lang-he .copy, .lang-he .card, .lang-he .m-cards > h2, .lang-he .m-support, .lang-he .sheet, .lang-he .thanks, .lang-he .get-coffee > p { direction:rtl; }
+.lang-he .hints li { padding:6px 30px 6px 0; }
+.lang-he .hints li::before { left:auto; right:2px; }
+.lang-he .hints li.done::after { left:auto; right:6px; }
+.lang-he .play-lnk span { display:inline-block; transform:scaleX(-1); }
+.lang-he .thanks .sign { transform-origin:right; }
+@media (max-height:860px) { html.lang-he.journey .hints li.done { padding:0; } }
+/* letter-spaced capitals suit English; Hebrew reads better without */
+.lang-he .kicker, .lang-he .hints-h, .lang-he .scroll-cue { letter-spacing:.04em !important; }
+
+/* the last level's coffee panel stays out of sight until you get there (it sat over the Pairo level) */
+html.journey .get-coffee { opacity:0; transition:opacity .4s; }
+html.journey .get.in .get-coffee { opacity:1; }
+@media not all and (min-width:1000px) and (min-height:600px) and (hover:hover) and (pointer:fine) {
+  .hero .applang { order:4; text-align:center; }
+  .sec.hero { padding-top:calc(var(--top) + 56px); }  /* room for the language switch */
+}
