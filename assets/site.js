@@ -22,6 +22,14 @@ const root = document.documentElement;
 // strings put together here (the rest are looked up by lang.js): same dictionary, from words.js
 const tx = (s, key) => ((window.I18N || {})[root.lang] || {})[key || s] || s;
 const nm = s => tx(s, "name:" + s);
+// Hebrew mirrors the page and the road. The pretend desktops stay left to right; the words laid on them don't.
+const RTL = root.dir === "rtl", DIR = RTL ? -1 : 1;
+const uidir = el => { if (RTL) el.dir = "rtl"; return el; };
+// a language switch reloads the page: each part adds what it wants carried over, and reads it back from `kept`
+const kept = window.LangSwap || {}, keeps = [];
+addEventListener("langswap", e => keeps.forEach(f => f(e.detail)));
+// arriving from a switch, nothing plays its entrance again (site.css); transitions come back once the page is built
+const settle_in = () => setTimeout(() => root.classList.add("settled"), 400);
 
 /* ---------------- icons: the app's own Segoe Fluent glyphs when the visitor has the font (Windows), drawn ones otherwise ---------------- */
 const GL = { copy: "E8C8", cut: "E8C6", paste: "E77F", undo: "E7A7", crop: "E7A8", palette: "E790", translate: "F2B7", more: "E712", moon: "E708", cup: "EC32",
@@ -46,6 +54,7 @@ function rel(host, cx, cy) { const o = kOf(host); return [(cx - o.r.left) / o.k,
 // a word of feedback floating up from a point inside host
 function chip(host, x, y, html, ms) {
   const c = frag('<div class="chip" dir="auto">' + html + "</div>"), w = host.clientWidth;
+  if (RTL) c.dir = "rtl";
   c.style.left = (w > 200 ? clamp(x, 100, w - 100) : x) + "px"; c.style.top = Math.max(y, 50) + "px";
   host.appendChild(c); setTimeout(() => c.remove(), ms || 1800);
 }
@@ -93,13 +102,23 @@ function skyAt(p) { const q = clamp(p, 0, 1) * (SKY.length - 1), k = Math.min(Ma
   $$(".stars").forEach((host, j) => { let h = ""; for (let i = 0; i < (j ? 70 : 90); i++) { const z = rnd(); h += '<i style="left:' + (rnd() * 100).toFixed(2) + "%;top:" + (rnd() * 100).toFixed(2) + "%;opacity:" + (0.25 + z * 0.75).toFixed(2) + ";transform:scale(" + (0.5 + z).toFixed(2) + ')"></i>'; } host.innerHTML = h; });
 })();
 // a title's words, each in its own mask (the DUSK wordmark rises as one word)
-$$("[data-split]").forEach(h => {
+const split = h => {
   let i = 0; const parts = [];
   h.childNodes.forEach(n => {
     if (n.nodeType === 3) n.textContent.split(/( +)/).forEach(w => { if (!w) return; parts.push(/^ +$/.test(w) ? " " : '<span class="w"><span style="--i:' + (i++) + '">' + esc(w) + "</span></span>"); });
     else parts.push('<span class="w"><span style="--i:' + (i++) + '">' + n.outerHTML + "</span></span>");
   });
   h.innerHTML = parts.join("");
+};
+// the English is kept, so wording that arrives later (edits.json, the text editor) can be cut again
+$$("[data-split]").forEach(h => {
+  const S = window.SiteText, whole = h.hasAttribute("data-i18n"), en = h.cloneNode(!whole);
+  if (whole) en.innerHTML = S ? S.ofAttr(h, "html") : h.innerHTML;
+  else en.childNodes.forEach((n, k) => { if (n.nodeType === 3 && S) n.textContent = S.ofText(h.childNodes[k]); });
+  h.__keys = (whole ? [en.innerHTML] : [...en.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent)).map(t => t.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const worded = () => { const c = en.cloneNode(true); c.removeAttribute("data-i18n"); if (whole) c.setAttribute("data-i18n", ""); if (S) S.walk(c); return c; };
+  let last = worded().innerHTML; split(h);
+  addEventListener("words", () => { const c = worded(); if (c.innerHTML === last) return; last = c.innerHTML; h.replaceChildren(...c.childNodes); split(h); });
 });
 
 const secs = $$(".levels > .sec"), N = secs.length, live = $("#live");
@@ -216,10 +235,11 @@ function Journey() {
       const isIn = a < .35; if (isIn) s.classList.add("in"); else if (a > .75) s.classList.remove("in");
       const inert = a > .5; if (m.last.inert !== inert) { s.inert = inert; m.last.inert = inert; }
       if (!vis) return;
+      if (reduce) s.style.opacity = a < .5 ? "" : "0"; // no travel: the levels share one spot, so only one may show
       if (reduce || a < .0006) { put(m, "c", m.copy, "", ""); put(m, "s", m.stage, "", ""); return; } // at rest: no transform at all (the playgrounds measure the pointer)
       const op = clamp(1 - a * 1.15, 0, 1).toFixed(3);
-      put(m, "c", m.copy, "translate3d(" + (d * W * 1.05).toFixed(1) + "px," + (a * 30).toFixed(1) + "px,0)", op);
-      put(m, "s", m.stage, "perspective(1600px) translate3d(" + (d * W * .8).toFixed(1) + "px," + (a * 60).toFixed(1) + "px,0) rotateY(" + (-d * 18).toFixed(2) + "deg) scale(" + (1 - a * .12).toFixed(4) + ")", op);
+      put(m, "c", m.copy, "translate3d(" + (d * DIR * W * 1.05).toFixed(1) + "px," + (a * 30).toFixed(1) + "px,0)", op);
+      put(m, "s", m.stage, "perspective(1600px) translate3d(" + (d * DIR * W * .8).toFixed(1) + "px," + (a * 60).toFixed(1) + "px,0) rotateY(" + (-d * DIR * 18).toFixed(2) + "deg) scale(" + (1 - a * .12).toFixed(4) + ")", op);
     });
     setActive(clamp(Math.round(L), 0, N - 1));
   }
@@ -273,17 +293,24 @@ function Journey() {
     const k = e.key, cur = Math.round(T);
     if (k === " " && e.target.closest && e.target.closest("a,button,summary,label")) return;
     let to = null;
-    if (k === "ArrowDown" || k === "ArrowRight" || k === "PageDown" || (k === " " && !e.shiftKey)) to = cur + 1;
-    else if (k === "ArrowUp" || k === "ArrowLeft" || k === "PageUp" || (k === " " && e.shiftKey)) to = cur - 1;
+    const fwd = RTL ? "ArrowLeft" : "ArrowRight", bwd = RTL ? "ArrowRight" : "ArrowLeft";
+    if (k === "ArrowDown" || k === fwd || k === "PageDown" || (k === " " && !e.shiftKey)) to = cur + 1;
+    else if (k === "ArrowUp" || k === bwd || k === "PageUp" || (k === " " && e.shiftKey)) to = cur - 1;
     else if (k === "Home") to = 0; else if (k === "End") to = N - 1;
     if (to === null || e.shiftKey && k !== " ") return;
     e.preventDefault(); go(to);
   });
   addEventListener("resize", () => { const i = Math.round(L); measure(); scrollTo(0, i * slot); lastY = scrollY; jump(); });
-  // start where the address says (#ring …), without travelling there
-  const h0 = secs.findIndex(s => "#" + s.id === location.hash);
+  // start where the address says (#ring …), without travelling there; after a language switch, on the level you were on
+  const want = secs.findIndex(s => s.id === kept.level);
+  const h0 = want >= 0 ? want : secs.findIndex(s => "#" + s.id === location.hash);
   measure();
   if (h0 > 0) scrollTo(0, h0 * slot);
+  if (want >= 0) {
+    history.replaceState(null, "", want ? "#" + secs[want].id : location.pathname + location.search);
+    dispatchEvent(new Event("wheel")); // lang.js restores by section tops, which a road doesn't have: this tells it to leave the scroll alone
+  }
+  keeps.push(d => { d.level = activeId; });
   lastY = scrollY; jump();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => measure());
   addEventListener("load", () => measure());
@@ -318,7 +345,9 @@ function armRetry() {
 }
 const heroVid = (function hero() {
   const v = $(".hero-vid"), b = $(".vid-btn"); if (!v) return { here() {} };
-  let wantPlay = true, here = true; // a short muted clip of the app: it always loops, the button pauses it
+  let wantPlay = !kept.paused, here = true; // a short muted clip of the app: it always loops, the button pauses it
+  keeps.push(d => { d.paused = !wantPlay; });
+  if (!wantPlay) { v.autoplay = false; v.dataset.want = "0"; v.pause(); }
   const sync = () => { $("use", b).setAttribute("href", v.paused ? "#i-play" : "#i-pause"); b.setAttribute("aria-label", v.paused ? "Play the video" : "Pause the video"); };
   b.hidden = false;
   v.addEventListener("play", sync); v.addEventListener("pause", sync); sync();
@@ -335,15 +364,17 @@ let buttonsDown = 0;
 document.addEventListener("pointerdown", e => { buttonsDown = e.buttons; }, true);
 document.addEventListener("pointerup", e => { buttonsDown = e.buttons; }, true);
 function whenIdle(f) { if (!buttonsDown) { f(); return; } const h = e => { if (e.buttons) return; document.removeEventListener("pointerup", h, true); setTimeout(f, 250); }; document.addEventListener("pointerup", h, true); }
+// a way on that stays, under the hints
+function nextButton(i, was) {
+  const s = secs[i], next = secs[i + 1], box = $(".hints", s);
+  if (!$(".next-lv", s) && next) { const b = frag('<button type="button" class="btn btn-next next-lv"><span dir="auto">' + tx("Next: {x}").replace("{x}", nameHTML(next)) + "</span>" + SVGU("arrow") + "</button>"); b.onclick = () => J.go(i + 1); if (was) b.classList.add("kept"); box.after(b); }
+}
 function levelCleared(id, wait) {
-  const fresh = !cleared[id]; cleared[id] = 1; saveCleared(); J.mark(id, true);
-  const i = secs.findIndex(s => s.id === id), s = secs[i], next = secs[i + 1];
-  // a way on that stays, under the hints
-  const box = $(".hints", s);
-  if (!$(".next-lv", s) && next) { const b = frag('<button type="button" class="btn btn-next next-lv"><span dir="auto">' + tx("Next: {x}").replace("{x}", nameHTML(next)) + "</span>" + SVGU("arrow") + "</button>"); b.onclick = () => J.go(i + 1); box.after(b); }
+  cleared[id] = 1; saveCleared(); J.mark(id, true);
+  const i = secs.findIndex(s => s.id === id);
+  nextButton(i);
   if (!JOURNEY) return;
   setTimeout(() => whenIdle(() => celebrate(i)), wait || 450);
-  void fresh;
 }
 function celebrate(i) {
   const s = secs[i], next = secs[i + 1]; if (activeId !== s.id || !next) return;
@@ -369,7 +400,7 @@ function Hints(id, stage) {
   const box = $('[data-hints="' + id + '"]'), items = $$("li", box), n = $(".hints-n", box), done = {};
   let allFired = false;
   const coach = frag('<div class="coach" aria-hidden="true">' + ico("hand") + '<span dir="auto"></span></div>');
-  stage.appendChild(coach);
+  stage.appendChild(uidir(coach));
   let okT = 0;
   function draw(justKey) {
     const now = items.find(li => !done[li.dataset.step]);
@@ -396,7 +427,10 @@ function Hints(id, stage) {
       coach.classList.remove("swap", "gone");
     }, reduce ? 0 : 160);
   }
-  const first = draw(); coachSay(first ? first.textContent : "");
+  ((kept.hints || {})[id] || []).forEach(k => { done[k] = true; }); // ticked before a language switch: no cheering twice
+  keeps.push(d => { (d.hints = d.hints || {})[id] = Object.keys(done); });
+  const first = draw();
+  if (first) coachSay(first.textContent); else { coach.classList.add("gone"); allFired = true; box.classList.add("kept"); nextButton(secs.findIndex(s => s.id === id), true); } // finished before the switch: no fading in again
   return {
     done(k, wait) {
       if (done[k] || !items.some(li => li.dataset.step === k)) return;
@@ -458,6 +492,9 @@ function Notepad(title, text, cls) {
     if (lines * lh > ta.scrollTop + ta.clientHeight - 10) ta.scrollTop = lines * lh - ta.clientHeight + 30;
     hl.scrollTop = ta.scrollTop;
   }
+  const was = (kept.notes || {})[title];
+  if (was) { ta.value = was.v; sel = { s: was.s, e: was.e }; }
+  keeps.push(d => { (d.notes = d.notes || {})[title] = { v: ta.value, s: sel.s, e: sel.e }; });
   sync();
   requestAnimationFrame(sync); addEventListener("resize", () => { minH = 0; body.style.height = ""; sync(); });
   return {
@@ -497,7 +534,8 @@ PAIRO.add = (it) => { it.id = Math.random().toString(36).slice(2); it.at = it.at
 })();
 
 /* ================= the playgrounds, once we know which icons we have ================= */
-if (JOURNEY) loadFluent().then(ok => { FLUENT = ok; root.classList.toggle("fluent", ok); wiggle(); ring(); taskbar(); pairo(); J.measure(); });
+if (JOURNEY) loadFluent().then(ok => { FLUENT = ok; root.classList.toggle("fluent", ok); wiggle(); ring(); taskbar(); pairo(); J.measure(); settle_in(); });
+else settle_in();
 
 /* ================= 1. The wiggle menu ================= */
 function wiggle() {
@@ -521,7 +559,7 @@ function wiggle() {
   const meter = frag('<div class="meter idle" aria-hidden="true"><svg viewBox="0 0 200 30"><path class="meter-bg" d="M4 15c12-12 20 12 32 0s20 12 32 0 20 12 32 0 20 12 32 0 20 12 32 0 20 12 28 0"/><path class="meter-fg" d="M4 15c12-12 20 12 32 0s20 12 32 0 20 12 32 0 20 12 32 0 20 12 32 0 20 12 28 0"/></svg></div>');
   const tag = frag('<div class="dtag" style="right:8%;top:30%">shake it anywhere<br>over here</div>');
   const alt = frag('<button type="button" class="alt-btn">' + ico(touchy ? "hand" : "shake") + (touchy ? "Tap to shake" : "Open it without shaking") + "</button>");
-  desk.append(cursor, meter, tag, alt);
+  desk.append(cursor, meter, uidir(tag), uidir(alt));
   const mfg = $(".meter-fg", meter), mlen = 260; mfg.style.strokeDasharray = mlen; mfg.style.strokeDashoffset = mlen;
   const setMeter = p => { mfg.style.strokeDashoffset = mlen * (1 - clamp(p, 0, 1)); };
 
@@ -675,7 +713,7 @@ function wiggle() {
         const k = ac.dataset.act;
         if (k === "dark") { darkOn = !darkOn; desk.classList.toggle("dark", darkOn); ac.setAttribute("aria-pressed", darkOn); return; }
         if (k === "snip") { close({ at: at }); later(200, () => snip()); return; }
-        if (k === "colour") { const c = ["#F08F7E", "#6D4A92", "#2D2F78", "#D07C8F"][Math.floor(Math.random() * 4)]; close({ at: at }); later(150, () => { chip(desk, at[0], at[1], '<i style="background:' + c + '"></i>' + tx("{c} copied").replace("{c}", c)); clips.unshift({ t: c, fresh: true }); }); return; }
+        if (k === "colour") { const c = ["#F08F7E", "#6D4A92", "#2D2F78", "#D07C8F"][Math.floor(Math.random() * 4)]; close({ at: at }); later(150, () => { chip(desk, at[0], at[1], '<i style="background:' + c + '"></i>' + tx("{c} copied").replace("{c}", "\u2068" + c + "\u2069")); clips.unshift({ t: c, fresh: true }); }); return; }
       }
       if (e.target.closest("[data-replace]")) {
         const sel = note.sel(), found = trFind(sel.s, sel.e), to = $("select", p).value; if (!found.length) return;
@@ -762,6 +800,7 @@ function wiggle() {
   // the next step is ready before you get there: Lucía's Spanish line is selected for Translate
   function readyTranslate() { if (hints.is("translate") || pop) return; const t = SENT[0].es + " " + SENT[1].es, i = note.ta.value.indexOf(t); if (i >= 0) note.preselect(i, i + t.length); }
   leave.wiggle = () => close({ refocus: false });
+  if (hints.is("emoji")) readyTranslate();
 }
 
 /* ================= 2. The radial menu (Wheel.cs: 134 px out, 54 px in, 40 px of room for the glow) ================= */
@@ -774,12 +813,12 @@ function ring() {
   const note = Notepad("Field notes.txt - Notepad", DOC, "ring-np");
   note.el.style.left = "6%"; note.el.style.top = "max(9%, 62px)"; note.el.style.width = "min(440px,60%)";
   desk.appendChild(note.el);
-  (function () { const ph = "that blue that only lasts ten minutes", i = DOC.indexOf(ph); requestAnimationFrame(() => note.preselect(i, i + ph.length)); })();
+  (function () { const ph = "that blue that only lasts ten minutes", i = DOC.indexOf(ph); if (note.ta.value === DOC) requestAnimationFrame(() => note.preselect(i, i + ph.length)); })();
   const ES = { "The light goes orange first, then pink, then that blue that only lasts ten minutes.": "La luz se vuelve naranja primero, luego rosa, luego ese azul que solo dura diez minutos.",
     "I keep meaning to photograph it and never do.": "Siempre quiero fotografiarlo y nunca lo hago.", "Tomorrow: leave at four, take the small camera.": "Mañana: salir a las cuatro, llevar la cámara pequeña." };
   const alt = frag('<button type="button" class="alt-btn">' + ico(touchy ? "hand" : "ring") + (touchy ? "Or tap here for the ring" : "Show the ring with a click") + "</button>");
   const tag = frag('<div class="dtag" style="right:9%;top:52%">hold the right<br>button anywhere</div>');
-  desk.append(alt, tag);
+  desk.append(uidir(alt), uidir(tag));
   const R1 = [["copy", "Copy"], ["paste", "Paste"], ["undo", "Undo"], ["crop", "Snip an area"], ["palette", "Pick a colour"], ["translate", "Translate selection"], ["more", "Second ring"], ["cut", "Cut"]];
   const R2 = [["moon", "Dark / light mode"], ["cup", "Keep PC awake"], ["timer", "Timer"], ["calc", "Calculator"], ["emoji", "Emoji panel"], ["lock", "Lock"], ["mic", "Mute microphone"], ["history", "Clipboard history"]];
   const RO = 134, RI = 54, C = 174, RS = 450;
@@ -884,7 +923,7 @@ function ring() {
       case "Snip an area": { const f = frag('<div class="flash"></div>'), W = desk.clientWidth, H = desk.clientHeight, b = frag('<div class="snipbox"></div>');
         b.style.left = clamp(at[0] - 140, 8, W - 290) + "px"; b.style.top = clamp(at[1] - 90, 8, H - 190) + "px"; b.style.width = "280px"; b.style.height = "180px";
         desk.append(b); setTimeout(() => { desk.append(f); f.classList.add("go"); }, reduce ? 0 : 450); setTimeout(() => { b.remove(); f.remove(); say("Snipped. It's on your clipboard"); }, reduce ? 60 : 1000); break; }
-      case "Pick a colour": { const c = skyAt(camP)[1].toUpperCase(); say(tx("{c} copied").replace("{c}", c), c); break; }
+      case "Pick a colour": { const c = skyAt(camP)[1].toUpperCase(); say(tx("{c} copied").replace("{c}", "\u2068" + c + "\u2069"), c); break; }
       case "Translate selection": {
         push(); let v = note.ta.value, did = false;
         const s = sel.s, e = sel.e, any = s === e;
@@ -898,14 +937,14 @@ function ring() {
         tmrI = setInterval(() => { left--; t.textContent = "0:" + String(left).padStart(2, "0"); if (left <= 0) { clearInterval(tmrI); t.textContent = "Time's up"; setTimeout(() => t.remove(), 2200); } }, 1000); say("Timer started"); break; }
       case "Calculator": openApp(desk, "calc", at); break;
       case "Emoji panel": say("Windows' emoji panel opens 😊"); break;
-      case "Lock": { const l = frag('<div class="lockscr"><b>' + hhmm(new Date()) + "</b><span>Locked. Click to come back.</span></div>"); desk.appendChild(l); const off = () => l.remove(); l.addEventListener("click", off); setTimeout(off, 2600); break; }
+      case "Lock": { const l = frag('<div class="lockscr"><b>' + hhmm(new Date()) + "</b><span>Locked. Click to come back.</span></div>"); desk.appendChild(uidir(l)); const off = () => l.remove(); l.addEventListener("click", off); setTimeout(off, 2600); break; }
       case "Mute microphone": micOff = !micOff; say(micOff ? "Microphone muted, in every app" : "Microphone on"); break;
       case "Clipboard history": say("Opens your copied text"); break;
     }
   }
   function quickMenu(at) {
     $$(".ctx", desk).forEach(c => c.remove());
-    const m = frag('<div class="ctx"><div>The usual menu</div><div data-no-i18n>Cut</div><div data-no-i18n>Copy</div><div data-no-i18n>Paste</div><div data-no-i18n>Select all</div></div>'), W = desk.clientWidth, H = desk.clientHeight;
+    const m = frag('<div class="ctx"><div dir="auto">The usual menu</div><div data-no-i18n>Cut</div><div data-no-i18n>Copy</div><div data-no-i18n>Paste</div><div data-no-i18n>Select all</div></div>'), W = desk.clientWidth, H = desk.clientHeight;
     m.style.left = clamp(at[0], 0, W - 205) + "px"; m.style.top = clamp(at[1], 0, H - 160) + "px";
     desk.appendChild(m); setTimeout(() => m.remove(), 1800);
     hints.done("quick");
@@ -1062,15 +1101,18 @@ function taskbar() {
   note.el.style.left = "5%"; note.el.style.top = "max(12%, 62px)"; note.el.style.width = "min(360px,48%)"; $(".np-body", note.el).style.height = "160px";
   const card = frag('<div data-no-i18n class="setcard"><p>Where they sit</p><div class="seg" role="group" aria-label="Where the buttons sit"><button type="button" aria-pressed="false" data-where="corner">Corner</button><button type="button" aria-pressed="true" data-where="next">Next to apps</button></div><p>Your latest copies wait beside them.</p></div>');
   desk.append(note.el, card);
+  let where = kept.where || "next";
+  const mark = () => $$("[data-where]", card).forEach(x => x.setAttribute("aria-pressed", x.dataset.where === where));
+  mark(); keeps.push(d => { d.where = where; });
   const bar = Taskbar(desk, {
-    clips: ["Meeting moved to Thursday", "https://example.com/q4-launch"], notepadRun: true, where: "next", apps: ["start", "search", "folder", "edge", "notepad", "terminal"],
+    clips: ["Meeting moved to Thursday", "https://example.com/q4-launch"], notepadRun: true, where: where, apps: ["start", "search", "folder", "edge", "notepad", "terminal"],
     onOpen: () => hints.done("open"),
     onGlide: () => hints.done("glide"),
     onPaste: (t, at) => { note.insert(t); chip(desk, at[0], at[1] - 10, "Pasted"); hints.done("paste"); }
   });
   $$("[data-where]", card).forEach(b => b.onclick = () => {
-    $$("[data-where]", card).forEach(x => x.setAttribute("aria-pressed", x === b));
-    bar.setWhere(b.dataset.where); if (b.dataset.where === "corner") hints.done("where");
+    where = b.dataset.where; mark();
+    bar.setWhere(where); if (where === "corner") hints.done("where");
   });
   leave.taskbar = () => bar.hide();
 }
@@ -1104,7 +1146,7 @@ function pairo() {
   const toast = frag('<div data-no-i18n class="toast" aria-live="polite"><div class="t-app"><img src="assets/dusk-icon.svg" alt="">Dusk</div><b>Photo from your phone</b><i class="t-img"></i><span>Sunset.jpg\nCtrl+V to paste</span></div>');
   $(".t-img", toast).style.backgroundImage = PIC("sunset");
   const again = frag('<button type="button" class="alt-btn" hidden>' + ico("undo") + "Play it again</button>");
-  desk.append(file, toast, again);
+  desk.append(file, toast, uidir(again));
   const bar = Taskbar(desk, { apps: ["start", "folder", "edge", "notepad"], where: "next", onOpen: k => { if (k === "pairo" && step === 2) toStep(3); if (k === "pairo") bar.badge("pairo", 0); } });
   const pbtn = () => bar.btn("pairo");
   const sheet = $(".ph-sheet", phoneWrap), shareB = $(".share", phoneWrap), sendB = $(".send", sheet), photos = $(".ph-photos", phoneWrap), pp = $(".ph-pairo", phoneWrap);
@@ -1131,6 +1173,7 @@ function pairo() {
     list.innerHTML = '<div class="pp-day">Today</div><div class="pp-row media"><div class="shot" style="background-image:' + PIC("sunset") + '"></div><div class="ft">Sent ' + hhmm(at) + "</div></div>" +
       '<div class="pp-row' + (fresh ? " new" : "") + '"><span class="th">PDF</span><div class="bd"><div class="mn">Brief.pdf</div><div class="mt hot">From PC ' + hhmm(new Date()) + " · 1.2 MB</div></div><span class=\"bt\">" + ico("save") + "</span></div>";
   }
+  function phonePage() { drawList(true); photos.classList.add("away"); photos.inert = true; pp.classList.remove("away"); pp.inert = false; pp.setAttribute("aria-hidden", "false"); }
   // 1. on the phone: Share, then Send To PC
   shareB.addEventListener("click", () => { if (step !== 1) return; sheet.inert = false; sheet.classList.add("on"); sheet.setAttribute("aria-hidden", "false"); sendB.focus({ preventScroll: true }); });
   $(".sh-x", sheet).addEventListener("click", () => closeSheet());
@@ -1156,7 +1199,7 @@ function pairo() {
     PAIRO.add({ kind: "file", t: "Brief.pdf", from: "pc" });
     const finish = () => {
       banner.classList.add("on"); setTimeout(() => banner.classList.remove("on"), 2600);
-      later(900, () => { drawList(true); photos.classList.add("away"); photos.inert = true; pp.classList.remove("away"); pp.inert = false; pp.setAttribute("aria-hidden", "false"); });
+      later(900, phonePage);
       toStep(4);
     };
     if (solo()) { show("phone"); later(450, finish); } else fly(file, $(".phone", phoneWrap), "linear-gradient(180deg,#f4f5f7 58%,#d93a3a 58%)", finish);
@@ -1196,7 +1239,14 @@ function pairo() {
   });
   addEventListener("resize", () => show(step === 1 || step === 4 ? "phone" : "pc"));
   setInterval(() => { $(".ph-clock", phoneWrap).textContent = hhmm(new Date()); }, 30000);
-  show("phone"); toStep(1);
+  keeps.push(d => { d.pairo = step; });
+  const at = kept.pairo || 1; // where you were before a language switch
+  if (at > 1) {
+    PAIRO.add({ kind: "photo", t: "Sunset.jpg", c: "sunset", from: "phone" });
+    if (at === 4) { PAIRO.add({ kind: "file", t: "Brief.pdf", from: "pc" }); phonePage(); }
+    if (at === 2) bar.badge("pairo", 1);
+  }
+  show(at > 1 && at < 4 ? "pc" : "phone"); toStep(at);
   leave.pairo = () => { bar.hide(); closeSheet(); $$(".ctx", desk).forEach(c => c.remove()); };
 }
 
@@ -1223,7 +1273,10 @@ function pairo() {
   // the cards: play the clip that's in view, dots follow the swipe
   const cards = $(".cards"); if (!cards) return;
   const dots = $$(".dots i"), list = $$(".card", cards);
-  function dot() { const i = Math.round(cards.scrollLeft / Math.max(1, list[0].offsetWidth + 14)); dots.forEach((d, j) => d.classList.toggle("on", j === clamp(i, 0, dots.length - 1))); }
+  const step = () => Math.max(1, list[0].offsetWidth + 14), card = () => clamp(Math.round(Math.abs(cards.scrollLeft) / step()), 0, dots.length - 1);
+  function dot() { const i = card(); dots.forEach((d, j) => d.classList.toggle("on", j === i)); }
+  if (kept.card) cards.scrollLeft = DIR * kept.card * step();
+  keeps.push(d => { d.card = card(); });
   cards.addEventListener("scroll", () => requestAnimationFrame(dot), { passive: true }); dot();
   if (window.IntersectionObserver) {
     const io = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target); if (!v) return; const on = e.isIntersecting && e.intersectionRatio > .5; v.dataset.seen = on ? "1" : "0"; if (on) playVid(v); else v.pause(); }), { threshold: [0, .5, 1] });

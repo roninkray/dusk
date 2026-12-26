@@ -34,7 +34,7 @@ img, svg, video { display:block; max-width:100%; }
 .sprite { position:absolute; width:0; height:0; overflow:hidden; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 :focus-visible { outline:2px solid var(--peach); outline-offset:3px; border-radius:6px; }
-.skip { position:fixed; left:12px; top:-60px; z-index:100; padding:10px 14px; background:#fff; color:#111; border-radius:8px; text-decoration:none; }
+.skip { position:fixed; inset-inline-start:12px; top:-60px; z-index:100; padding:10px 14px; background:#fff; color:#111; border-radius:8px; text-decoration:none; }
 .skip:focus { top:12px; }
 .ico { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 /* Segoe Fluent Icons, the app's own glyphs, when the visitor has them (Windows); drawn icons otherwise */
@@ -84,7 +84,7 @@ img, svg, video { display:block; max-width:100%; }
 
 /* ---------- sections ---------- */
 .sec { position:relative; min-height:100vh; min-height:100svh; scroll-snap-align:start; display:grid; grid-template-columns:minmax(300px,27rem) minmax(0,1fr); gap:clamp(24px,4vw,64px); align-items:center;
-  padding:calc(var(--top) + 8px) clamp(58px,5.5vw,100px) 32px clamp(20px,4.5vw,72px); }
+  padding-block:calc(var(--top) + 8px) 32px; padding-inline:clamp(20px,4.5vw,72px) clamp(58px,5.5vw,100px); }
 .sec > * { min-width:0; }
 .copy, .stage, .hero-media { will-change:transform,opacity; }
 h1, h2 { font-family:var(--display); font-weight:700; letter-spacing:-.025em; line-height:1.03; text-wrap:balance; }
@@ -113,6 +113,8 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 .hero-media { justify-self:center; width:100%; max-width:640px; perspective:1200px; }
 .screen { position:relative; border-radius:22px; overflow:hidden; aspect-ratio:944/788; background:#1b1d4f;
   box-shadow:0 50px 100px rgba(6,4,30,.6), 0 0 0 1px rgba(255,255,255,.14), 0 0 80px rgba(120,110,255,.18); transform:rotateY(-7deg) rotateX(3deg); transform-origin:30% 50%; transition:transform .8s cubic-bezier(.16,1,.3,1); }
+/* Hebrew: the video leans the other way. :where keeps every "transform:none" below stronger than this */
+:where(html.journey[dir=rtl]) .screen { transform:rotateY(7deg) rotateX(3deg); transform-origin:70% 50%; }
 .hero-media:hover .screen { transform:none; }
 .screen video { width:100%; height:100%; object-fit:cover; }
 .screen::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 rgba(255,255,255,.2); pointer-events:none; }
@@ -131,12 +133,12 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 .hints-h { display:flex; justify-content:space-between; margin:0 0 8px !important; font:600 12px/1 var(--ui) !important; letter-spacing:.16em; text-transform:uppercase; color:var(--tint) !important; }
 .hints-n { color:var(--ink3); letter-spacing:.05em; }
 .hints ol { list-style:none; display:grid; gap:2px; }
-.hints li { position:relative; padding:6px 0 6px 30px; font-size:15.5px; line-height:1.4; color:var(--ink3); transition:color .3s, opacity .3s; }
-.hints li::before { content:""; position:absolute; left:2px; top:8px; width:18px; height:18px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); transition:background .3s, border-color .3s; }
+.hints li { position:relative; padding-block:6px; padding-inline:30px 0; font-size:15.5px; line-height:1.4; color:var(--ink3); transition:color .3s, opacity .3s; }
+.hints li::before { content:""; position:absolute; inset-inline-start:2px; top:8px; width:18px; height:18px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); transition:background .3s, border-color .3s; }
 .hints li.now { color:var(--ink); }
 .hints li.now::before { border-color:var(--tint); box-shadow:0 0 0 4px color-mix(in srgb, var(--tint) 18%, transparent); animation:breathe 1.6s ease-in-out infinite; }
 .hints li.done::before { background:#7AD9A3; border-color:#7AD9A3; }
-.hints li.done::after { content:""; position:absolute; left:6px; top:13px; width:10px; height:5px; border-left:2px solid #10261a; border-bottom:2px solid #10261a; transform:rotate(-45deg); }
+.hints li.done::after { content:""; position:absolute; inset-inline-start:6px; top:13px; width:10px; height:5px; border-left:2px solid #10261a; border-bottom:2px solid #10261a; transform:rotate(-45deg); }
 .hints li.just::before { animation:pop .45s cubic-bezier(.2,.9,.3,1.4); }
 .js .hints li.later { display:none; }
 .hints li.later.next { display:block; opacity:.55; }
@@ -147,7 +149,7 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 @keyframes fadeUp { from { opacity:0; transform:translateY(5px); } }
 
 /* the coach: the current hint, inside the playground */
-.coach { position:absolute; z-index:35; left:50%; top:14px; transform:translateX(-50%); display:flex; align-items:center; gap:10px; max-width:calc(100% - 28px); padding:8px 16px 8px 10px; border-radius:999px;
+.coach { position:absolute; z-index:35; left:50%; top:14px; transform:translateX(-50%); display:flex; align-items:center; gap:10px; max-width:calc(100% - 28px); padding-block:8px; padding-inline:10px 16px; border-radius:999px;
   background:rgba(18,16,44,.82); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid color-mix(in srgb, var(--tint) 45%, transparent); box-shadow:0 10px 30px rgba(0,0,0,.35);
   font-size:14px; color:#fff; pointer-events:none; transition:opacity .25s, transform .25s; }
 .coach .ico { width:22px; height:22px; padding:3px; border-radius:50%; background:var(--tint); color:#2a1830; stroke-width:2; }
@@ -207,7 +209,7 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 .snipbox { position:absolute; z-index:49; border:2px solid #fff; box-shadow:0 0 0 2000px rgba(0,0,0,.38); border-radius:4px; pointer-events:none; animation:snipIn .55s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes snipIn { from { clip-path:inset(50% 50% 50% 50%); } to { clip-path:inset(-2000px); } }
 
-.alt-btn { position:absolute; z-index:20; left:14px; bottom:14px; display:flex; align-items:center; gap:8px; padding:8px 14px 8px 10px; border-radius:999px; background:rgba(14,12,36,.55); border:1px solid rgba(255,255,255,.2);
+.alt-btn { position:absolute; z-index:20; left:14px; bottom:14px; display:flex; align-items:center; gap:8px; padding-block:8px; padding-inline:10px 14px; border-radius:999px; background:rgba(14,12,36,.55); border:1px solid rgba(255,255,255,.2);
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); font-size:13.5px; color:#fff; transition:background .15s; }
 .alt-btn:hover { background:rgba(14,12,36,.8); }
 .alt-btn .ico { width:18px; height:18px; }
@@ -534,7 +536,7 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 .get .kicker, .get .cta { justify-content:center; }
 .get .copy p { margin-left:auto; margin-right:auto; }
 .get .copy p:not(.fine) { max-width:32rem; }
-.quotes { width:100%; max-width:640px; margin:34px auto 0; text-align:left; }
+.quotes { width:100%; max-width:640px; margin:34px auto 0; text-align:start; }
 .quotes h3 { font-family:var(--display); font-size:22px; margin-bottom:10px; }
 #quote-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
 .quote { padding:14px 16px; border-radius:14px; background:rgba(255,255,255,.08); font-size:15px; }
@@ -583,13 +585,13 @@ main { position:relative; z-index:1; }
 .hud { display:none; position:absolute; left:50%; top:11px; transform:translateX(-50%); }
 .hud-lv { list-style:none; display:flex; gap:3px; padding:4px; border-radius:999px; background:rgba(14,12,40,.52); border:1px solid rgba(255,255,255,.1);
   -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 10px 30px rgba(6,4,30,.3); }
-.hud-lv a { position:relative; display:flex; align-items:center; gap:7px; height:34px; padding:0 13px 0 10px; border-radius:999px; font:600 13px/1 var(--ui); color:var(--ink3); text-decoration:none; white-space:nowrap;
+.hud-lv a { position:relative; display:flex; align-items:center; gap:7px; height:34px; padding-inline:10px 13px; border-radius:999px; font:600 13px/1 var(--ui); color:var(--ink3); text-decoration:none; white-space:nowrap;
   transition:color .25s, background-color .35s, padding .35s; }
 .hud-lv a .ico { width:18px; height:18px; stroke-width:1.8; }
 .hud-lv a:hover { color:var(--ink); background-color:rgba(255,255,255,.07); }
 .hud-lv a.past { color:var(--ink2); }
 .hud-lv a[aria-current] { color:#1d1430; background-color:var(--tint); box-shadow:0 0 18px color-mix(in srgb, var(--tint) 45%, transparent); }
-.hl-ok { position:absolute; top:-5px; right:-3px; width:17px; height:17px; border-radius:50%; display:grid; place-items:center; background:#7AD9A3; color:#0f2a1b; box-shadow:0 0 0 2px #1a1740;
+.hl-ok { position:absolute; top:-5px; inset-inline-end:-3px; width:17px; height:17px; border-radius:50%; display:grid; place-items:center; background:#7AD9A3; color:#0f2a1b; box-shadow:0 0 0 2px #1a1740;
   transform:scale(0); transition:transform .45s cubic-bezier(.2,.9,.3,1.6); }
 .hl-ok .ico { width:11px; height:11px; stroke-width:3.2; }
 .hud-lv a.done .hl-ok { transform:none; }
@@ -603,7 +605,7 @@ main { position:relative; z-index:1; }
 html.journey { scrollbar-width:none; }
 html.journey::-webkit-scrollbar { display:none; }
 html.journey .hud { display:block; }
-html.journey .levels { position:fixed; inset:0; overflow:hidden; }
+html.journey .levels { position:fixed; inset:0; overflow:hidden; overflow:clip; } /* clip: focus or find-in-page can never slide the levels sideways */
 html.journey .sec { position:absolute; inset:0; min-height:0; height:100%; padding:calc(var(--top) + 16px) clamp(28px,3.6vw,64px) 24px; grid-template-columns:minmax(290px,25rem) minmax(0,1fr); gap:clamp(22px,3vw,52px); }
 html.journey .hero { grid-template-columns:minmax(0,33rem) minmax(0,1fr); }
 html.journey .get { grid-template-columns:minmax(0,38rem) auto; justify-content:center; }
@@ -686,9 +688,10 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
 .lw-burst i { position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:2px; background:var(--tint); opacity:0; animation:burst 1s cubic-bezier(.1,.8,.2,1) .15s both; }
 .lw-burst i:nth-child(3n) { background:#B7B2FF; border-radius:50%; } .lw-burst i:nth-child(3n+1) { background:#FFC59A; }
 @keyframes burst { 0% { opacity:1; transform:rotate(var(--a)) translateY(0) scale(1.2); } 100% { opacity:0; transform:rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(.3); } }
-.btn-next { margin-top:14px; padding:9px 16px 9px 18px; font-size:14.5px; animation:fadeUp .5s ease both; }
+.btn-next { margin-top:14px; padding-block:9px; padding-inline:18px 16px; font-size:14.5px; animation:fadeUp .5s ease both; }
 .btn-next .ico { width:17px; height:17px; }
 .get-score { color:#7AD9A3 !important; font-weight:600; }
+.hints-n { direction:ltr; }
 
 /* ---------- one page or the other ---------- */
 .m-toast { position:fixed; z-index:120; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); max-width:calc(100vw - 32px); padding:11px 18px; border-radius:999px; background:#1A1B21; border:1px solid rgba(255,255,255,.14);
@@ -793,16 +796,17 @@ html:not(.js) .foot { position:static; margin-top:40px; }
 :root { --lang-top:calc(var(--top) + 2px); --lang-right:clamp(12px,3vw,40px); }
 html:not(.js) .langs { display:none; }
 
-/* ---------- Hebrew: the text columns read right to left (the pretend desktops stay as they are) ---------- */
-.lang-he .copy, .lang-he .card, .lang-he .m-cards > h2, .lang-he .m-support, .lang-he .sheet, .lang-he .thanks, .lang-he .get-coffee > p { direction:rtl; }
-.lang-he .hints li { padding:6px 30px 6px 0; }
-.lang-he .hints li::before { left:auto; right:2px; }
-.lang-he .hints li.done::after { left:auto; right:6px; }
-.lang-he .play-lnk span { display:inline-block; transform:scaleX(-1); }
-.lang-he .thanks .sign { transform-origin:right; }
-@media (max-height:860px) { html.lang-he.journey .hints li.done { padding:0; } }
+/* ---------- Hebrew: the page is mirrored (dir=rtl). The world flips as one picture, so the road runs right to left (site.js
+   turns the levels' travel around); the pretend desktops, the video and the screenshots stay as they are ---------- */
+html.journey[dir=rtl] .world { transform:scaleX(-1); }
+html[dir=rtl] .hud-xp i, html[dir=rtl] .lw-bar i { transform-origin:right; }
+html[dir=rtl] .play-lnk span { display:inline-block; transform:scaleX(-1); }
+html[dir=rtl] .btn-next > .ico { transform:scaleX(-1); }
 /* letter-spaced capitals suit English; Hebrew reads better without */
 .lang-he .kicker, .lang-he .hints-h, .lang-he .scroll-cue { letter-spacing:.04em !important; }
+/* just switched language: show everything as it already was (site.js adds .settled) */
+html.swapped:not(.settled), html.swapped:not(.settled) body *, html.swapped:not(.settled) body *::before, html.swapped:not(.settled) body *::after { transition:none !important; }
+html.swapped .btn-next.kept, html.swapped .hints.kept .hints-end { animation:none; }
 
 /* the last level's coffee panel stays out of sight until you get there (it sat over the Pairo level) */
 html.journey .get-coffee { opacity:0; transition:opacity .4s; }
@@ -815,3 +819,9 @@ html.journey .get.in .get-coffee { opacity:1; }
 .kofi .kofi-crop.lite, .kofi.here .kofi-crop.lite { height:auto; width:auto; overflow:visible; background:none; box-shadow:none; text-align:center; }
 .kofi-go { display:inline-block; padding:15px 28px 16px; border-radius:16px; background:#fff; color:#17121F; font-weight:700; text-decoration:none; }
 .kofi.lite .kofi-alt { display:none; }
+@media not all and (min-width:1000px) and (min-height:600px) and (hover:hover) and (pointer:fine) {
+  html[dir=rtl] .hero-media .planet { right:auto; left:-13%; transform:scaleX(-1) rotate(-8deg); }
+}
+
+/* the handwriting font has no Hebrew letters */
+html.lang-he figcaption { font-family: var(--sans, "Segoe UI", system-ui, sans-serif); }
