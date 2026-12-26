@@ -1248,6 +1248,12 @@ if (QUOTES.length) {
   function panel(kofi) {
     const crop = $(".kofi-crop", kofi), p = { crop: crop, frame: null };
     let loads = 0;
+    // phones get a light button: the panel alone costs hundreds of MB, enough for an iPhone to kill the page
+    if (matchMedia("(max-width: 899px), (pointer: coarse)").matches) {
+      crop.classList.add("lite"); kofi.classList.add("lite");
+      crop.innerHTML = '<a class="kofi-go" href="' + TIP_URL + '" target="_blank" rel="noopener">Buy me a coffee</a>';
+      p.show = function () {}; return p;
+    }
     p.show = function () {
       fit();
       if (p.frame) return;

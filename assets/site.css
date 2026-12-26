@@ -811,3 +811,7 @@ html.journey .get.in .get-coffee { opacity:1; }
   .hero .applang { order:4; text-align:center; }
   .sec.hero { padding-top:calc(var(--top) + 56px); }  /* room for the language switch */
 }
+/* phones: Ko-fi as a button */
+.kofi .kofi-crop.lite, .kofi.here .kofi-crop.lite { height:auto; width:auto; overflow:visible; background:none; box-shadow:none; text-align:center; }
+.kofi-go { display:inline-block; padding:15px 28px 16px; border-radius:16px; background:#fff; color:#17121F; font-weight:700; text-decoration:none; }
+.kofi.lite .kofi-alt { display:none; }

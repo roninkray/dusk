@@ -29,3 +29,8 @@
 /* Phone footer sits on the light end of the dusk sky: the icons get their own dark discs */
 .m-rf .rf-social { gap: 8px; margin-left: 0; }
 .m-rf .rf-social a { background: rgba(27, 21, 64, .5); }
+
+/* text on these pages can't be selected, only what you type */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable], .selectable { -webkit-user-select: text; user-select: text; }
+img, svg { -webkit-user-drag: none; }
