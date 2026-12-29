@@ -529,10 +529,9 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 .get-coffee { width:324px; max-width:100%; }
 .get-coffee > p { margin:0 auto 14px; max-width:26ch; color:var(--ink2); font-size:16px; line-height:1.45; text-wrap:balance; }
 .kofi.here { margin-top:0; animation:none; }
-.kofi.here .kofi-crop { width:324px; box-shadow:0 0 0 1px rgba(255,255,255,.12), 0 24px 60px rgba(20,8,40,.4); }
-.kofi.here .kofi-alt { color:var(--ink2); } .kofi.here .kofi-alt a { color:var(--ink); }
-@media (max-height:760px) { .get-coffee { width:286px; } .get-coffee > p { font-size:14.5px; margin-bottom:10px; } .kofi.here .kofi-crop { width:286px; } }
-@media (max-height:660px) { .get-coffee { width:262px; } .get-coffee > p { display:none; } .kofi.here .kofi-crop { width:262px; } }
+.kofi.here .kofi-card { box-shadow:0 0 0 1px rgba(255,255,255,.12), 0 24px 60px rgba(20,8,40,.4); }
+@media (max-height:760px) { .get-coffee { width:286px; } .get-coffee > p { font-size:14.5px; margin-bottom:10px; } .kofi-cup { width:60px; height:60px; } .kofi-card { gap:14px; padding:24px 20px 18px; } }
+@media (max-height:660px) { .get-coffee { width:262px; } .get-coffee > p { display:none; } .kofi-cup { display:none; } }
 .get .kicker, .get .cta { justify-content:center; }
 .get .copy p { margin-left:auto; margin-right:auto; }
 .get .copy p:not(.fine) { max-width:32rem; }
@@ -556,17 +555,11 @@ h2 { font-size:clamp(32px,3.3vw,50px); }
 .sheet [data-reveal] { margin:14px auto 2px; padding:10px 20px; font-size:15px; }
 .sheet.mode-dl [data-mode="support"], .sheet.mode-support [data-mode="dl"] { display:none; }
 .kofi { width:100%; margin-top:12px; animation:fadeUp .35s ease; }
-/* Ko-fi's own panel, 340 px wide, shown from its One time / Monthly switch down to its Tip button: banner, avatar, title and "Powered by" stay outside.
-   324 px of it is shown; the frame is drawn at --k (288/324 on a PC, so the card stays small; full size on phones). The offsets can't be re-measured headless (Ko-fi's bot check). */
-.kofi-crop { --kofi-top:165px; --kofi-h:403px; position:relative; --k:1; width:288px; max-width:100%; height:calc(var(--kofi-h) * var(--k)); margin:0 auto; border-radius:18px; overflow:hidden; overflow:clip; background:#121212;
-  box-shadow:inset 0 0 0 1px var(--gedge); }
-.kofi-crop iframe { position:absolute; left:-8px; top:calc(var(--kofi-top) * -1); width:340px; height:720px; border:0; filter:invert(.93) hue-rotate(180deg);
-  transform-origin:8px var(--kofi-top); transform:scale(var(--k)); } /* scaled down a little when the sheet is narrower than the panel */
-.kofi-crop.full { height:600px; overflow:auto; }
-.kofi-crop.full iframe { position:static; width:100%; height:100%; filter:none; background:#fff; transform:none; }
-.kofi-wait { position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:var(--pi2); }
-.kofi-alt { margin-top:6px; font-size:12px; color:var(--pi2); }
-.kofi-alt a { color:var(--acc2); }
+/* our own coffee card, a button that opens Ko-fi (no frame: Ko-fi refuses to be shown inside other sites) */
+.kofi-card { display:flex; flex-direction:column; align-items:center; gap:18px; padding:30px 24px 22px; border-radius:18px; background:#121212; color:#fff; box-shadow:inset 0 0 0 1px var(--gedge); }
+.kofi-cup { width:72px; height:72px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+.kofi-go { display:inline-block; padding:15px 28px 16px; border-radius:16px; background:#fff; color:#17121F; font-weight:700; text-align:center; text-decoration:none; }
+.kofi-by { font-size:12.5px; color:var(--pi2); }
 .sheet-foot { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:0 14px; margin-top:6px; }
 .sheet-foot .lnk { font-size:14px; padding:8px 4px; }
 .again { font-size:12.5px; color:var(--pi2); }
@@ -761,7 +754,6 @@ html.journey .copy, html.journey .stage, html.journey .hero-media { will-change:
   /* the tip sheet rises from the bottom edge */
   .sheet { margin:auto 0 0; width:100%; max-width:100%; max-height:calc(100dvh - 12px); border-radius:22px 22px 0 0; padding:16px 16px 10px; }
   .sheet::before { content:""; width:36px; height:4px; margin:-6px auto 12px; border-radius:2px; background:rgba(255,255,255,.22); flex:none; }
-  .kofi-crop { width:324px; }
   .sheet[open] { animation:sheetUp .42s cubic-bezier(.16,1,.3,1); }
   .sheet .btn-coffee { min-height:48px; padding:12px 26px; }
   .sheet-foot .lnk { padding:12px 16px; }
@@ -815,10 +807,11 @@ html.journey .get.in .get-coffee { opacity:1; }
   .hero .applang { order:4; text-align:center; }
   .sec.hero { padding-top:calc(var(--top) + 56px); }  /* room for the language switch */
 }
-/* phones: Ko-fi as a button */
-.kofi .kofi-crop.lite, .kofi.here .kofi-crop.lite { height:auto; width:auto; overflow:visible; background:none; box-shadow:none; text-align:center; }
-.kofi-go { display:inline-block; padding:15px 28px 16px; border-radius:16px; background:#fff; color:#17121F; font-weight:700; text-decoration:none; }
-.kofi.lite .kofi-alt { display:none; }
+/* phones: just the button */
+@media (max-width:899px), (pointer:coarse) {
+  .kofi .kofi-card, .kofi.here .kofi-card { padding:0; background:none; box-shadow:none; }
+  .kofi .kofi-cup, .kofi .kofi-by { display:none; }
+}
 @media not all and (min-width:1000px) and (min-height:600px) and (hover:hover) and (pointer:fine) {
   html[dir=rtl] .hero-media .planet { right:auto; left:-13%; transform:scaleX(-1) rotate(-8deg); }
 }

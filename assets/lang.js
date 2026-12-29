@@ -3,8 +3,8 @@
 (function () {
   var NAMES = { en: 'English', he: 'עברית', ru: 'Русский' };
   var COMMON = {
-    he: { 'Made by Rōnin': 'נבנה על ידי Rōnin', 'Portfolio': 'תיק עבודות', 'Email': 'מייל', 'Back to the top': 'חזרה למעלה', 'Doesn’t load?': 'לא נטען?', 'Open Ko-fi': 'לפתוח את Ko-fi', 'Buy me a coffee': 'להזמין אותי לקפה', 'Buy Rōnin a coffee on Ko-fi': 'להזמין את Rōnin לקפה ב-Ko-fi', 'Language': 'שפה' },
-    ru: { 'Made by Rōnin': 'Проект Rōnin', 'Portfolio': 'Портфолио', 'Email': 'Почта', 'Back to the top': 'Наверх', 'Doesn’t load?': 'Не загружается?', 'Open Ko-fi': 'Открыть Ko-fi', 'Buy me a coffee': 'Угостить меня кофе', 'Buy Rōnin a coffee on Ko-fi': 'Угостить Rōnin кофе на Ko-fi', 'Language': 'Язык' }
+    he: { 'Made by Rōnin': 'נבנה על ידי Rōnin', 'Portfolio': 'תיק עבודות', 'Email': 'מייל', 'Back to the top': 'חזרה למעלה', 'Buy me a coffee': 'להזמין אותי לקפה', 'Language': 'שפה' },
+    ru: { 'Made by Rōnin': 'Проект Rōnin', 'Portfolio': 'Портфолио', 'Email': 'Почта', 'Back to the top': 'Наверх', 'Buy me a coffee': 'Угостить меня кофе', 'Language': 'Язык' }
   };
   var ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'data-tip'];
   var q = new URLSearchParams(location.search).get('lang'), lang = 'en';

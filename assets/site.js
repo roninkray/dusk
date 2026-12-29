@@ -1,11 +1,10 @@
 /* Dusk website: one scrolling page, four playgrounds that behave like the app, and the tip sheet.
-   No network calls, except the Ko-fi panel, once you reach it (last level, phone page) or the sheet opens. */
+   No network calls. */
 (function () {
 "use strict";
 
 // Tips (Ko-fi). The links in the page already point here, so they work without JavaScript too.
 const TIP_URL = "https://ko-fi.com/RoninKr";
-const KOFI_EMBED = "https://ko-fi.com/roninkr/?hidefeed=true&widget=true&embed=true&preview=true";
 // Real quotes only, with the person's OK: { text: "…", name: "First name" }. Empty = the row stays hidden.
 const QUOTES = [];
 
@@ -1291,44 +1290,15 @@ if (QUOTES.length) {
   $("#quotes").hidden = false;
 }
 
-/* ---------------- Ko-fi's own panel, cropped to its middle and dressed in Dusk's dark glass: in the last level, on the phone page and in the sheet ---------------- */
+/* ---------------- the tip sheet (the coffee cards in the page are plain links to Ko-fi) ---------------- */
 (function () {
-  const dlg = $("#tip"), panels = [];
+  const dlg = $("#tip");
   let opener = null;
   $$("[data-support]").forEach(a => { a.href = TIP_URL; });
-  // the crop is 324 px of Ko-fi's panel, drawn at the crop's width
-  const fit = () => panels.forEach(p => { const w = p.crop.clientWidth; if (w) p.crop.style.setProperty("--k", Math.min(1, w / 324).toFixed(4)); });
-  function panel(kofi) {
-    const crop = $(".kofi-crop", kofi), p = { crop: crop, frame: null };
-    let loads = 0;
-    // phones get a light button: the panel alone costs hundreds of MB, enough for an iPhone to kill the page
-    if (matchMedia("(max-width: 899px), (pointer: coarse)").matches) {
-      crop.classList.add("lite"); kofi.classList.add("lite");
-      crop.innerHTML = '<a class="kofi-go" href="' + TIP_URL + '" target="_blank" rel="noopener">Buy me a coffee</a>';
-      p.show = function () {}; return p;
-    }
-    p.show = function () {
-      fit();
-      if (p.frame) return;
-      const f = p.frame = document.createElement("iframe");
-      f.title = "Tip Dusk on Ko-fi"; f.setAttribute("scrolling", "no");
-      // a second load means the panel moved on (to paying): show it whole and in its own colours
-      f.addEventListener("load", () => { loads++; const w = $(".kofi-wait", crop); if (w) w.remove(); if (loads > 1) { crop.classList.add("full"); f.removeAttribute("scrolling"); } });
-      f.src = KOFI_EMBED;
-      crop.appendChild(f);
-    };
-    panels.push(p);
-    return p;
-  }
-  const inSheet = panel($(".kofi", dlg));
-  // the ones in the page load only when they are nearly on screen
-  $$(".kofi.here").forEach(k => { const p = panel(k), io = new IntersectionObserver(e => { if (e[e.length - 1].isIntersecting) { io.disconnect(); p.show(); } }, { rootMargin: "300px" }); io.observe(k); });
-  addEventListener("resize", fit);
   function open(mode, from) {
     opener = from || document.activeElement;
     dlg.classList.remove("mode-dl", "mode-support"); dlg.classList.add("mode-" + mode);
     if (!dlg.open) dlg.showModal();
-    inSheet.show();
     $("[data-close]", dlg).focus({ preventScroll: true });
   }
   function close() { if (dlg.open) dlg.close(); }
