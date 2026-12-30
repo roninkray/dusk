@@ -1253,7 +1253,7 @@ function pairo() {
 
 /* ================= phones and small screens: send the link to a PC, swipe the cards ================= */
 (function simple() {
-  const SITE = "https://roninkray.github.io/dusk/";
+  const SITE = "https://apps.roninkray.com/dusk/";
   // the planet rises behind the video (a fixed planet floated behind the buttons and read as a blotch)
   if (!JOURNEY) { const pl = $(".world .planet"), hm = $(".hero-media"); if (pl && hm) hm.insertBefore(pl, hm.firstChild); }
   const toast = $(".m-toast"); let toastT = 0;
